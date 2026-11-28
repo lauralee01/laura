@@ -11,6 +11,7 @@ import { CalendarModule } from './integrations/calendar/calendar.module';
 import { GoogleOAuthModule } from './integrations/google/google-oauth.module';
 import { WebSearchModule } from './integrations/web-search/web-search.module';
 import { SessionCookieMiddleware } from './common/session/session-cookie.middleware';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   // Loads `backend/.env` into `process.env` for the whole application.
@@ -24,6 +25,7 @@ import { SessionCookieMiddleware } from './common/session/session-cookie.middlew
     CalendarModule,
     GoogleOAuthModule,
     WebSearchModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService, SessionPreferencesService, SessionCookieMiddleware],
