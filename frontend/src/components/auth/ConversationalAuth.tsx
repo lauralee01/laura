@@ -15,6 +15,7 @@ import { GoogleMark } from '@/components/auth/GoogleMark';
 import {
   AuthApiError,
   checkEmail,
+  fetchMe,
   login,
   signup,
 } from '@/lib/auth-api';
@@ -221,6 +222,31 @@ export function ConversationalAuth() {
   const [accountExists, setAccountExists] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Already signed in? Go straight to the chat instead of showing the sign-in screen.
+  const [checkingSession, setCheckingSession] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchMe()
+      .then((user) => {
+        if (cancelled) {
+          return;
+        }
+        if (user) {
+          router.replace('/');
+          return;
+        }
+        setCheckingSession(false);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCheckingSession(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   const ready = readyStep === step;
   const isEmailStep = step === 'email' || step === 'emailRetry';
@@ -317,6 +343,10 @@ export function ConversationalAuth() {
     setAccountExists(false);
     setStep('emailRetry');
   };
+
+  if (checkingSession) {
+    return <main className="min-h-[100dvh]" aria-busy="true" />;
+  }
 
   return (
     <main className="flex min-h-[100dvh] flex-col items-center px-6 pb-8 pt-[18vh] text-ink sm:pt-[22vh]">
