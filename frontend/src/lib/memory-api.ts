@@ -1,6 +1,5 @@
+import { authedFetch } from './api-client';
 import { getApiBaseUrl } from './api-base';
-
-const cred: RequestInit = { credentials: 'include' };
 
 export type MemoryItem = {
   id: number;
@@ -53,7 +52,7 @@ function parseMemoryItem(value: unknown): MemoryItem | null {
 
 export async function listMemories(): Promise<MemoryItem[]> {
   const url = `${getApiBaseUrl()}/memory`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const data = await readJson(res);
 
   if (typeof data !== 'object' || data === null) {
@@ -80,10 +79,9 @@ export async function updateMemory(
   content: string,
 ): Promise<MemoryItem> {
   const url = `${getApiBaseUrl()}/memory/${id}`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify({ content }),
   });
   const data = await readJson(res);
@@ -99,6 +97,6 @@ export async function updateMemory(
 
 export async function deleteMemory(id: number): Promise<void> {
   const url = `${getApiBaseUrl()}/memory/${id}`;
-  const res = await fetch(url, { method: 'DELETE', ...cred });
+  const res = await authedFetch(url, { method: 'DELETE' });
   await readJson(res);
 }

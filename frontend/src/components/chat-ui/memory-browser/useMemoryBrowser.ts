@@ -22,7 +22,7 @@ function useAutoClearFlash(active: boolean, clear: () => void) {
   }, [active, clear]);
 }
 
-export function useMemoryBrowser(open: boolean, sessionReady: boolean) {
+export function useMemoryBrowser(open: boolean, accountReady: boolean) {
   const [memories, setMemories] = useState<MemoryItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function useMemoryBrowser(open: boolean, sessionReady: boolean) {
   useAutoClearFlash(deleteSavedFlash, clearDeleteFlash);
 
   const load = useCallback(async () => {
-    if (!sessionReady) {
+    if (!accountReady) {
       return;
     }
     setLoading(true);
@@ -54,7 +54,7 @@ export function useMemoryBrowser(open: boolean, sessionReady: boolean) {
     } finally {
       setLoading(false);
     }
-  }, [sessionReady]);
+  }, [accountReady]);
 
   useEffect(() => {
     if (!open) {

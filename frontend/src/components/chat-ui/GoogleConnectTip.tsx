@@ -10,15 +10,15 @@ import { IconClose } from '@/components/chat-ui/ChatIcons';
 const STORAGE_KEY = 'laura.googleConnectTipDismissed';
 
 type Props = {
-  sessionReady: boolean;
+  accountReady: boolean;
 };
 
-export function GoogleConnectTip({ sessionReady }: Props) {
+export function GoogleConnectTip({ accountReady }: Props) {
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const refreshVisibility = useCallback(() => {
-    if (!sessionReady || typeof window === 'undefined') {
+    if (!accountReady || typeof window === 'undefined') {
       setVisible(false);
       return;
     }
@@ -35,7 +35,7 @@ export function GoogleConnectTip({ sessionReady }: Props) {
       .catch(() => {
         setVisible(false);
       });
-  }, [sessionReady]);
+  }, [accountReady]);
 
   useEffect(() => {
     refreshVisibility();

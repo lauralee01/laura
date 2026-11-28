@@ -1,5 +1,6 @@
 'use client';
 
+import { LogOutButton } from './LogOutButton';
 import { SuccessToast } from './SuccessToast';
 import { SettingsForm } from './settings/SettingsForm';
 import { useSettingsPanel } from './settings/useSettingsPanel';
@@ -7,10 +8,10 @@ import { useSettingsPanel } from './settings/useSettingsPanel';
 type Props = {
   open: boolean;
   onClose: () => void;
-  sessionReady: boolean;
+  accountReady: boolean;
 };
 
-export function SettingsPanel({ open, onClose, sessionReady }: Props) {
+export function SettingsPanel({ open, onClose, accountReady }: Props) {
   const {
     prefs,
     tone,
@@ -27,7 +28,7 @@ export function SettingsPanel({ open, onClose, sessionReady }: Props) {
     savedFlash,
     clearSavedFlash,
     save,
-  } = useSettingsPanel(open, sessionReady);
+  } = useSettingsPanel(open, accountReady);
 
   if (!open) {
     return null;
@@ -112,6 +113,9 @@ export function SettingsPanel({ open, onClose, sessionReady }: Props) {
           >
             {saving ? 'Saving…' : 'Save settings'}
           </button>
+          <div className="mt-3 flex justify-center">
+            <LogOutButton className="cursor-pointer text-xs font-medium text-ink-muted underline-offset-2 transition hover:text-ink hover:underline" />
+          </div>
         </footer>
       </aside>
     </div>

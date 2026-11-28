@@ -11,19 +11,23 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { IconSend } from '@/components/chat-ui/ChatIcons';
-import { GoogleMark } from '@/components/auth/AuthCard';
+import { GoogleMark } from '@/components/auth/GoogleMark';
+import {
+  AuthApiError,
+  checkEmail,
+  login,
+  signup,
+} from '@/lib/auth-api';
 
 /**
- * PREVIEW ONLY — conversational sign-in prototype. Nothing is sent anywhere.
+ * Conversational sign-in at `/login`.
  *
- * The outcomes below are FAKE rules so every path can be seen in the browser.
- * They are replaced by real backend checks when auth is wired up:
- *   - an email starting with "new" is treated as a brand-new account
- *   - for existing accounts, any password under 6 characters "doesn't match"
- *   - any 6-digit code is accepted
+ * Flow: email → (existing account) password → chat
+ *       email → (no account) password → "create one?" → chat
+ * Emailed codes and "Forgot your password?" come later (step 4 of docs/AUTH_MIGRATION_PLAN.md).
  */
 
-type Step = 'email' | 'emailRetry' | 'password' | 'code' | 'create';
+type Step = 'email' | 'emailRetry' | 'password' | 'create';
 type TypedLine = { text: string; className: string };
 
 const BIG_LINE =
@@ -32,8 +36,7 @@ const SUB_LINE = 'text-xl leading-snug text-ink-muted sm:text-3xl';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_NEW_PASSWORD = 8;
-const MIN_EXISTING_PASSWORD = 6; // preview rule only
-const MAX_ATTEMPTS_BEFORE_CODE_HINT = 3;
+const MAX_PASSWORD = 128;
 
 const TYPE_MS = 28;
 const FIRST_LINE_START_MS = 500;
@@ -45,8 +48,6 @@ const primaryPillClass =
   'cursor-pointer rounded-[var(--radius-md)] bg-accent px-4 py-2.5 text-sm font-medium text-surface-elevated transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50';
 const secondaryPillClass =
   'cursor-pointer rounded-[var(--radius-md)] border border-border bg-surface-elevated/60 px-4 py-2.5 text-sm font-medium text-ink transition hover:border-accent/40';
-const linkButtonClass =
-  'cursor-pointer text-xs font-medium text-accent underline-offset-2 transition hover:text-accent-hover hover:underline';
 
 function linesFor(step: Step, email: string): TypedLine[] {
   switch (step) {
@@ -73,14 +74,6 @@ function linesFor(step: Step, email: string): TypedLine[] {
           className: `mt-4 ${SUB_LINE}`,
         },
       ];
-    case 'code':
-      return [
-        { text: "Let's get you back in.", className: BIG_LINE },
-        {
-          text: `I've emailed a 6-digit code to ${email}. Enter it here.`,
-          className: `mt-4 ${SUB_LINE}`,
-        },
-      ];
     case 'create':
       return [
         { text: `I couldn't find an account for ${email}.`, className: BIG_LINE },
@@ -90,6 +83,13 @@ function linesFor(step: Step, email: string): TypedLine[] {
         },
       ];
   }
+}
+
+function errorMessage(err: unknown): string {
+  if (err instanceof AuthApiError && err.status !== 401) {
+    return err.message;
+  }
+  return 'Something went wrong. Check your connection and try again.';
 }
 
 function usePrefersReducedMotion(): boolean {
@@ -195,12 +195,14 @@ function enterSubmits(e: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
-function GoogleButton({ onClick }: { onClick: () => void }) {
+/** Google sign-in arrives in step 8. Shown now so the layout is final. */
+function GoogleButton() {
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="inline-flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface-elevated/60 px-3 py-2 text-sm font-medium text-ink transition hover:border-accent/40"
+      disabled
+      title="Google sign-in is coming soon"
+      className="inline-flex cursor-not-allowed items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface-elevated/60 px-3 py-2 text-sm font-medium text-ink opacity-50"
     >
       <GoogleMark />
       Or continue with Google
@@ -214,104 +216,106 @@ export function ConversationalAuth() {
   const [readyStep, setReadyStep] = useState<Step | null>(null);
   const [value, setValue] = useState('');
   const [email, setEmail] = useState('');
-  const [attempts, setAttempts] = useState(0);
+  // Held in memory only until the account is created. Never stored or logged.
+  const [password, setPassword] = useState('');
+  const [accountExists, setAccountExists] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
   const ready = readyStep === step;
   const isEmailStep = step === 'email' || step === 'emailRetry';
   const showGoogle = isEmailStep || step === 'password';
 
-  const clearMessages = () => {
-    setError(null);
-    setNotice(null);
-  };
-
-  const onEmailSubmit = (e: FormEvent) => {
+  const onEmailSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmed = value.trim();
     if (!EMAIL_RE.test(trimmed)) {
       setError("That doesn't look like an email yet. Could you check it?");
       return;
     }
-    clearMessages();
-    setEmail(trimmed);
-    setValue('');
-    setAttempts(0);
-    setStep('password');
+    if (busy) {
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      const exists = await checkEmail(trimmed);
+      setEmail(trimmed);
+      setAccountExists(exists);
+      setValue('');
+      setStep('password');
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const onPasswordSubmit = (e: FormEvent) => {
+  const onPasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!value) {
+    if (!value || busy) {
       return;
     }
 
-    // PREVIEW rule: emails starting with "new" have no account yet.
-    const isNewAccount = email.toLowerCase().startsWith('new');
-
-    if (isNewAccount) {
+    if (!accountExists) {
       if (value.length < MIN_NEW_PASSWORD) {
         setError(
           `Use at least ${MIN_NEW_PASSWORD} characters so your account is secure.`,
         );
         return;
       }
-      clearMessages();
+      if (value.length > MAX_PASSWORD) {
+        setError(`Use no more than ${MAX_PASSWORD} characters.`);
+        return;
+      }
+      setPassword(value);
       setValue('');
+      setError(null);
       setStep('create');
       return;
     }
 
-    // PREVIEW rule: short passwords "don't match" for existing accounts.
-    if (value.length < MIN_EXISTING_PASSWORD) {
-      const nextAttempts = attempts + 1;
-      setAttempts(nextAttempts);
+    setBusy(true);
+    setError(null);
+    try {
+      await login(email, value);
+      router.replace('/');
+    } catch (err: unknown) {
       setValue('');
       setError(
-        nextAttempts >= MAX_ATTEMPTS_BEFORE_CODE_HINT
-          ? "That still doesn't match. Want me to email you a code instead?"
-          : "That password didn't match. Try again?",
+        err instanceof AuthApiError && err.status === 401
+          ? "That password didn't match. Try again?"
+          : errorMessage(err),
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onCreateAccount = async () => {
+    if (busy) {
       return;
     }
-
-    // Signed in: straight into the chat, no confirmation screen.
-    router.push('/');
-  };
-
-  const onCodeSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(value.trim())) {
-      setError('That code should be 6 digits.');
-      return;
+    setBusy(true);
+    setError(null);
+    try {
+      await signup(email, password);
+      setPassword('');
+      router.replace('/');
+    } catch (err: unknown) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
     }
-    router.push('/');
-  };
-
-  const onForgot = () => {
-    clearMessages();
-    setValue('');
-    setStep('code');
-  };
-
-  const onCreateAccount = () => {
-    // Preview: a real backend would create the account here, then sign in.
-    router.push('/');
   };
 
   const onUseDifferentEmail = () => {
-    clearMessages();
+    setError(null);
     setValue('');
     setEmail('');
-    setAttempts(0);
+    setPassword('');
+    setAccountExists(false);
     setStep('emailRetry');
-  };
-
-  const onGoogle = () => {
-    setNotice(
-      'Google sign-in would open here. This is a preview, so nothing was sent.',
-    );
   };
 
   return (
@@ -342,11 +346,12 @@ export function ConversationalAuth() {
                   }}
                   onKeyDown={enterSubmits}
                   autoFocus
+                  disabled={busy}
                   className="min-h-[2.75rem] min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-ink-muted"
                 />
                 <button
                   type="submit"
-                  disabled={!value}
+                  disabled={!value || busy}
                   aria-label="Continue"
                   className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-accent text-surface-elevated transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30"
                 >
@@ -364,7 +369,7 @@ export function ConversationalAuth() {
                 <input
                   key={step}
                   type="password"
-                  autoComplete="current-password"
+                  autoComplete={accountExists ? 'current-password' : 'new-password'}
                   placeholder="Your password"
                   aria-label="Password"
                   aria-invalid={error ? true : undefined}
@@ -375,53 +380,13 @@ export function ConversationalAuth() {
                   }}
                   onKeyDown={enterSubmits}
                   autoFocus
+                  disabled={busy}
                   className="min-h-[2.75rem] min-w-0 flex-1 bg-transparent text-lg text-ink outline-none placeholder:text-ink-muted"
                 />
                 <button
                   type="submit"
-                  disabled={!value}
-                  aria-label="Sign in"
-                  className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-accent text-surface-elevated transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  <IconSend />
-                </button>
-              </div>
-            </form>
-
-            <div className="mt-3 flex justify-end">
-              <button type="button" onClick={onForgot} className={linkButtonClass}>
-                Forgot your password?
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {ready && step === 'code' ? (
-          <div className="laura-empty-enter mt-10">
-            <form onSubmit={onCodeSubmit} noValidate>
-              <div className="laura-composer-shell flex items-center gap-2 rounded-[var(--radius-lg)] border border-border bg-surface-elevated px-4 py-2 shadow-soft">
-                <input
-                  key={step}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="123456"
-                  aria-label="6-digit code"
-                  aria-invalid={error ? true : undefined}
-                  value={value}
-                  onChange={(e) => {
-                    setValue(e.target.value);
-                    setError(null);
-                  }}
-                  onKeyDown={enterSubmits}
-                  autoFocus
-                  className="min-h-[2.75rem] min-w-0 flex-1 bg-transparent text-center font-mono text-lg tracking-[0.4em] text-ink outline-none placeholder:text-ink-muted"
-                />
-                <button
-                  type="submit"
-                  disabled={!value}
-                  aria-label="Verify"
+                  disabled={!value || busy}
+                  aria-label={accountExists ? 'Sign in' : 'Continue'}
                   className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-md)] bg-accent text-surface-elevated transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   <IconSend />
@@ -435,14 +400,16 @@ export function ConversationalAuth() {
           <div className="laura-empty-enter mt-10 flex flex-wrap gap-3">
             <button
               type="button"
-              onClick={onCreateAccount}
+              onClick={() => void onCreateAccount()}
+              disabled={busy}
               className={primaryPillClass}
             >
-              Create my account
+              {busy ? 'Creating…' : 'Create my account'}
             </button>
             <button
               type="button"
               onClick={onUseDifferentEmail}
+              disabled={busy}
               className={secondaryPillClass}
             >
               Use a different email
@@ -460,14 +427,8 @@ export function ConversationalAuth() {
 
             {showGoogle ? (
               <div className="mt-5">
-                <GoogleButton onClick={onGoogle} />
+                <GoogleButton />
               </div>
-            ) : null}
-
-            {notice ? (
-              <p role="status" className="mt-3 text-sm text-ink-muted">
-                {notice}
-              </p>
             ) : null}
           </div>
         ) : null}

@@ -9,25 +9,25 @@ import {
 type Variant = 'sidebar' | 'default';
 
 type Props = {
-  sessionReady: boolean;
+  accountReady: boolean;
   variant?: Variant;
 };
 
 export function GoogleConnectButton({
-  sessionReady,
+  accountReady,
   variant = 'default',
 }: Props) {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback(() => {
-    if (!sessionReady) {
+    if (!accountReady) {
       return;
     }
     void fetchGoogleConnectionStatus()
       .then(setConnected)
       .catch(() => setConnected(false));
-  }, [sessionReady]);
+  }, [accountReady]);
 
   useEffect(() => {
     refresh();
@@ -67,7 +67,7 @@ export function GoogleConnectButton({
   }, [refresh]);
 
   const onConnect = useCallback(async () => {
-    if (!sessionReady || busy) {
+    if (!accountReady || busy) {
       return;
     }
     setBusy(true);
@@ -77,9 +77,9 @@ export function GoogleConnectButton({
     } catch {
       setBusy(false);
     }
-  }, [sessionReady, busy]);
+  }, [accountReady, busy]);
 
-  if (!sessionReady) {
+  if (!accountReady) {
     return null;
   }
 

@@ -1,11 +1,12 @@
 import { memo } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { GoogleConnectButton } from '@/components/chat-ui/GoogleConnectButton';
+import { LogOutButton } from '@/components/chat-ui/LogOutButton';
 import { SidebarConversationList } from '@/components/chat-ui/SidebarConversationList';
 import type { ConversationSummary } from '@/lib/chat-api';
 
 type Props = {
-  sessionReady: boolean;
+  accountReady: boolean;
   conversations: ConversationSummary[];
   activeId: string | undefined;
   onSelect: (id: string) => void;
@@ -19,7 +20,7 @@ type Props = {
 };
 
 export const ChatDesktopSidebar = memo(function ChatDesktopSidebar({
-  sessionReady,
+  accountReady,
   onOpenMemories,
   onOpenWritingDesk,
   onOpenSettings,
@@ -34,13 +35,13 @@ export const ChatDesktopSidebar = memo(function ChatDesktopSidebar({
       </div>
       <SidebarConversationList {...props} />
       <footer className="shrink-0 space-y-2.5 border-t border-border-subtle px-4 py-3">
-        <GoogleConnectButton sessionReady={sessionReady} variant="sidebar" />
+        <GoogleConnectButton accountReady={accountReady} variant="sidebar" />
         <div className="flex flex-col gap-2">
           {onOpenSettings ? (
             <button
               type="button"
               onClick={onOpenSettings}
-              disabled={!sessionReady}
+              disabled={!accountReady}
               className="w-full cursor-pointer rounded-[var(--radius-md)] border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-accent/30 hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Settings
@@ -50,7 +51,7 @@ export const ChatDesktopSidebar = memo(function ChatDesktopSidebar({
             <button
               type="button"
               onClick={onOpenWritingDesk}
-              disabled={!sessionReady}
+              disabled={!accountReady}
               className="w-full cursor-pointer rounded-[var(--radius-md)] border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-accent/30 hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Writing desk
@@ -60,12 +61,13 @@ export const ChatDesktopSidebar = memo(function ChatDesktopSidebar({
             <button
               type="button"
               onClick={onOpenMemories}
-              disabled={!sessionReady}
+              disabled={!accountReady}
               className="w-full cursor-pointer rounded-[var(--radius-md)] border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-accent/30 hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Memories
             </button>
           ) : null}
+          <LogOutButton />
         </div>
         <p className="text-center text-[11px] text-ink-muted">
           <span>© {new Date().getFullYear()} Laura</span>

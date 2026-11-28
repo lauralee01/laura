@@ -1,12 +1,13 @@
 import { memo } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { GoogleConnectButton } from '@/components/chat-ui/GoogleConnectButton';
+import { LogOutButton } from '@/components/chat-ui/LogOutButton';
 import { SidebarConversationList } from '@/components/chat-ui/SidebarConversationList';
 import { IconClose } from '@/components/chat-ui/ChatIcons';
 import type { ConversationSummary } from '@/lib/chat-api';
 
 type Props = {
-  sessionReady: boolean;
+  accountReady: boolean;
   open: boolean;
   onClose: () => void;
   conversations: ConversationSummary[];
@@ -24,7 +25,7 @@ type Props = {
 /** Mobile-only sidebar for chat history. */
 
 export const ChatMobileDrawer = memo(function ChatMobileDrawer({
-  sessionReady,
+  accountReady,
   open,
   onClose,
   onOpenMemories,
@@ -65,12 +66,12 @@ export const ChatMobileDrawer = memo(function ChatMobileDrawer({
         </div>
         <SidebarConversationList {...listProps} />
         <div className="shrink-0 space-y-2 border-t border-border-subtle px-4 py-3">
-          <GoogleConnectButton sessionReady={sessionReady} variant="sidebar" />
+          <GoogleConnectButton accountReady={accountReady} variant="sidebar" />
           {onOpenSettings ? (
             <button
               type="button"
               onClick={onOpenSettings}
-              disabled={!sessionReady}
+              disabled={!accountReady}
               className="w-full cursor-pointer rounded-[var(--radius-md)] border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-accent/30 hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Settings
@@ -80,7 +81,7 @@ export const ChatMobileDrawer = memo(function ChatMobileDrawer({
             <button
               type="button"
               onClick={onOpenWritingDesk}
-              disabled={!sessionReady}
+              disabled={!accountReady}
               className="w-full cursor-pointer rounded-[var(--radius-md)] border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-accent/30 hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Writing desk
@@ -90,12 +91,13 @@ export const ChatMobileDrawer = memo(function ChatMobileDrawer({
             <button
               type="button"
               onClick={onOpenMemories}
-              disabled={!sessionReady}
+              disabled={!accountReady}
               className="w-full cursor-pointer rounded-[var(--radius-md)] border border-border-subtle bg-surface-elevated px-3 py-2 text-left text-xs font-medium text-ink transition hover:border-accent/30 hover:bg-accent-soft/40 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Memories
             </button>
           ) : null}
+          <LogOutButton />
         </div>
       </aside>
     </div>

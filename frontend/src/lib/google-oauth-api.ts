@@ -1,10 +1,9 @@
+import { authedFetch } from './api-client';
 import { getApiBaseUrl } from './api-base';
-
-const cred: RequestInit = { credentials: 'include' };
 
 export async function fetchGoogleOAuthStartUrl(): Promise<string> {
   const url = `${getApiBaseUrl()}/integrations/google/start`;
-  const res = await fetch(url, { ...cred });
+  const res = await authedFetch(url);
   if (!res.ok) {
     const text = await res.text();
     throw new Error(text || `Start failed (${res.status})`);
@@ -18,7 +17,7 @@ export async function fetchGoogleOAuthStartUrl(): Promise<string> {
 
 export async function fetchGoogleConnectionStatus(): Promise<boolean> {
   const url = `${getApiBaseUrl()}/integrations/google/status`;
-  const res = await fetch(url, { ...cred });
+  const res = await authedFetch(url);
   if (!res.ok) {
     return false;
   }

@@ -1,3 +1,4 @@
+import { authedFetch } from './api-client';
 import { getApiBaseUrl } from './api-base';
 
 export const USER_TONE_PRESETS = ['warm', 'concise', 'casual'] as const;
@@ -17,8 +18,6 @@ export type UserPrefsPatch = {
   tone?: UserTone;
   defaultMeetingMinutes?: number;
 };
-
-const cred: RequestInit = { credentials: 'include' };
 
 function isUserTone(value: unknown): value is UserTone {
   return (
@@ -63,7 +62,7 @@ function parsePrefs(data: unknown): UserPrefs {
 
 export async function fetchUserPrefs(): Promise<UserPrefs> {
   const url = `${getApiBaseUrl()}/me/preferences`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(
@@ -83,10 +82,9 @@ export async function patchUserPrefs(
   patch: UserPrefsPatch,
 ): Promise<UserPrefs> {
   const url = `${getApiBaseUrl()}/me/preferences`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify(patch),
   });
   const rawText = await res.text();
@@ -102,4 +100,19 @@ export async function patchUserPrefs(
     throw new Error('Preferences update response was not valid JSON.');
   }
   return parsePrefs(data);
+}
+
+/** Sends the browser's time zone so replies use local times. Safe to call on every load. */
+export async function syncBrowserTimeZone(): Promise<void> {
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  if (!timeZone) return;
+
+  await authedFetch(`${getApiBaseUrl()}/me/preferences`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ timeZone }),
+  });
 }

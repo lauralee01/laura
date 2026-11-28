@@ -7,7 +7,7 @@ import { useWritingDesk } from './writing-desk/useWritingDesk';
 type Props = {
   open: boolean;
   onClose: () => void;
-  sessionReady: boolean;
+  accountReady: boolean;
 };
 
 function formatUpdated(iso: string): string {
@@ -23,7 +23,7 @@ function formatUpdated(iso: string): string {
   }
 }
 
-export function WritingDeskPanel({ open, onClose, sessionReady }: Props) {
+export function WritingDeskPanel({ open, onClose, accountReady }: Props) {
   const {
     drafts,
     loading,
@@ -54,7 +54,7 @@ export function WritingDeskPanel({ open, onClose, sessionReady }: Props) {
     saveDraft,
     confirmDelete,
     copyBody,
-  } = useWritingDesk(open, sessionReady);
+  } = useWritingDesk(open, accountReady);
 
   if (!open) {
     return null;

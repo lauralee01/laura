@@ -8,10 +8,10 @@ import { useMemoryBrowser } from './memory-browser/useMemoryBrowser';
 type Props = {
   open: boolean;
   onClose: () => void;
-  sessionReady: boolean;
+  accountReady: boolean;
 };
 
-export function MemoryBrowserPanel({ open, onClose, sessionReady }: Props) {
+export function MemoryBrowserPanel({ open, onClose, accountReady }: Props) {
   const {
     memories,
     loading,
@@ -31,7 +31,7 @@ export function MemoryBrowserPanel({ open, onClose, sessionReady }: Props) {
     cancelEdit,
     saveEdit,
     confirmDelete,
-  } = useMemoryBrowser(open, sessionReady);
+  } = useMemoryBrowser(open, accountReady);
 
   if (!open) {
     return null;

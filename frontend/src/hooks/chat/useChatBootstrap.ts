@@ -6,8 +6,10 @@ import {
   fetchConversations,
   type ConversationSummary,
 } from '@/lib/chat-api';
+import { redirectToLogin } from '@/lib/api-client';
+import { fetchMe } from '@/lib/auth-api';
 import type { StoredChatMessage } from '@/lib/chat-types';
-import { ensureSession, syncBrowserTimeZone } from '@/lib/session';
+import { syncBrowserTimeZone } from '@/lib/user-prefs';
 
 type Options = {
   setConversations: (value: ConversationSummary[]) => void;
@@ -18,7 +20,8 @@ type Options = {
 };
 
 /**
- * One-shot session cookie + initial conversations/history load.
+ * Checks the signed-in user, then loads conversations and history.
+ * Signed-out visitors are sent to `/login`.
  */
 export function useChatBootstrap({
   setConversations,
@@ -27,7 +30,7 @@ export function useChatBootstrap({
   setError,
   onUnmountAbort,
 }: Options) {
-  const [sessionReady, setSessionReady] = useState(false);
+  const [accountReady, setSessionReady] = useState(false);
   const [initializing, setInitializing] = useState(true);
 
   useEffect(() => {
@@ -40,9 +43,14 @@ export function useChatBootstrap({
       setSessionReady(false);
 
       try {
-        await ensureSession();
+        const user = await fetchMe();
 
         if (cancelled) {
+          return;
+        }
+
+        if (!user) {
+          redirectToLogin();
           return;
         }
 
@@ -104,7 +112,7 @@ export function useChatBootstrap({
   }, []);
 
   return {
-    sessionReady,
+    accountReady,
     initializing,
     setInitializing,
   };

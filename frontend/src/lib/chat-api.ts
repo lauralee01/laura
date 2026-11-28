@@ -1,11 +1,10 @@
+import { authedFetch } from './api-client';
 import type { ActionReceipt } from './action-receipt';
 import { parseActionReceipt } from './action-receipt';
 import type { ConfirmPrompt } from './confirm-prompt';
 import { parseConfirmPrompt } from './confirm-prompt';
 import type { StoredChatMessage } from './chat-types';
 import { getApiBaseUrl } from './api-base';
-
-const cred: RequestInit = { credentials: 'include' };
 
 export type ChatApiResponse = {
   reply: string;
@@ -34,7 +33,7 @@ export type AccountabilityNudgeSuggestion = {
 /** Soft empty-state accountability chip (feature #22). */
 export async function fetchAccountabilityNudge(): Promise<AccountabilityNudgeSuggestion | null> {
   const url = `${getApiBaseUrl()}/chat/accountability-nudge`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(
@@ -97,10 +96,9 @@ export async function sendChatMessage(input: {
   history?: StoredChatMessage[];
 }): Promise<ChatApiResponse> {
   const url = `${getApiBaseUrl()}/chat`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify({
       conversationId: input.conversationId,
       message: input.message,
@@ -224,10 +222,9 @@ export async function sendChatMessageStream(
   confirmPrompt?: ConfirmPrompt;
 }> {
   const url = `${getApiBaseUrl()}/chat/stream`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     signal,
     body: JSON.stringify({
       conversationId: input.conversationId,
@@ -324,7 +321,7 @@ export async function fetchChatHistory(
     params.set('conversationId', cid);
   }
   const url = `${getApiBaseUrl()}/chat/history${params.toString() ? `?${params.toString()}` : ''}`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(
@@ -369,7 +366,7 @@ export async function fetchChatHistory(
 
 export async function fetchConversations(): Promise<ConversationSummary[]> {
   const url = `${getApiBaseUrl()}/chat/conversations`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(
@@ -416,10 +413,9 @@ export async function fetchConversations(): Promise<ConversationSummary[]> {
 
 export async function createConversation(): Promise<string> {
   const url = `${getApiBaseUrl()}/chat/conversations`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify({}),
   });
 
@@ -459,10 +455,9 @@ export async function renameConversation(
   }
 
   const url = `${getApiBaseUrl()}/chat/conversations/${encodeURIComponent(cid)}`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify({ title }),
   });
 
@@ -481,7 +476,7 @@ export async function deleteConversation(conversationId: string): Promise<void> 
   }
 
   const url = `${getApiBaseUrl()}/chat/conversations/${encodeURIComponent(cid)}`;
-  const res = await fetch(url, { method: 'DELETE', ...cred });
+  const res = await authedFetch(url, { method: 'DELETE' });
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(

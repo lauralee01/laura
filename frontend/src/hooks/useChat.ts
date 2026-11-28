@@ -34,7 +34,7 @@ export function useChat() {
     messagesRef.current = messages;
   }, [messages]);
 
-  const { sessionReady, initializing, setInitializing } = useChatBootstrap({
+  const { accountReady, initializing, setInitializing } = useChatBootstrap({
     setConversations,
     setMessages,
     setConversationId,
@@ -43,7 +43,7 @@ export function useChat() {
   });
 
   const stream = useChatStream({
-    sessionReady,
+    accountReady,
     conversationId,
     conversationIdRef,
     messages,
@@ -66,7 +66,7 @@ export function useChat() {
   pinToBottomRef.current = scroll.pinToBottom;
 
   const threads = useChatThreads({
-    sessionReady,
+    accountReady,
     conversationId,
     conversationIdRef,
     messagesRef,
@@ -90,7 +90,7 @@ export function useChat() {
     initializing;
 
   return {
-    sessionReady,
+    accountReady,
     conversationId,
     conversations,
     messages,

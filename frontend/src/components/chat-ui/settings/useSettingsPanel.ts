@@ -8,7 +8,7 @@ import {
   type UserTone,
 } from '@/lib/user-prefs';
 
-export function useSettingsPanel(open: boolean, sessionReady: boolean) {
+export function useSettingsPanel(open: boolean, accountReady: boolean) {
   const [prefs, setPrefs] = useState<UserPrefs | null>(null);
   const [tone, setTone] = useState<UserTone>('warm');
   const [location, setLocation] = useState('');
@@ -30,7 +30,7 @@ export function useSettingsPanel(open: boolean, sessionReady: boolean) {
   }, []);
 
   const load = useCallback(async () => {
-    if (!sessionReady) {
+    if (!accountReady) {
       return;
     }
     setLoading(true);
@@ -44,7 +44,7 @@ export function useSettingsPanel(open: boolean, sessionReady: boolean) {
     } finally {
       setLoading(false);
     }
-  }, [sessionReady, applyPrefs]);
+  }, [accountReady, applyPrefs]);
 
   useEffect(() => {
     if (!open) {

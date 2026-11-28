@@ -12,7 +12,7 @@ import {
 import type { StoredChatMessage } from '@/lib/chat-types';
 
 type Options = {
-  sessionReady: boolean;
+  accountReady: boolean;
   conversationId: string | undefined;
   conversationIdRef: React.MutableRefObject<string | undefined>;
   messagesRef: React.MutableRefObject<StoredChatMessage[]>;
@@ -34,7 +34,7 @@ type Options = {
  * Conversation list state stays in the parent composer.
  */
 export function useChatThreads({
-  sessionReady,
+  accountReady,
   conversationId,
   conversationIdRef,
   messagesRef,
@@ -78,7 +78,7 @@ export function useChatThreads({
 
   const openThread = useCallback(
     async (id: string) => {
-      if (!sessionReady || loading || streaming) {
+      if (!accountReady || loading || streaming) {
         return;
       }
 
@@ -127,7 +127,7 @@ export function useChatThreads({
       loading,
       messagesRef,
       pinToBottom,
-      sessionReady,
+      accountReady,
       setConversationId,
       setError,
       setInitializing,
@@ -137,7 +137,7 @@ export function useChatThreads({
   );
 
   const handleNewChat = useCallback(async () => {
-    if (!sessionReady || loading || streaming || creatingConversation) {
+    if (!accountReady || loading || streaming || creatingConversation) {
       return;
     }
 
@@ -175,7 +175,7 @@ export function useChatThreads({
     loading,
     pinToBottom,
     reloadSidebar,
-    sessionReady,
+    accountReady,
     setConversationId,
     setError,
     setMessages,
@@ -195,7 +195,7 @@ export function useChatThreads({
 
   const renameConversation = useCallback(
     async (id: string, title: string) => {
-      if (!sessionReady) {
+      if (!accountReady) {
         return;
       }
 
@@ -219,12 +219,12 @@ export function useChatThreads({
         );
       }
     },
-    [reloadSidebar, sessionReady, setError],
+    [reloadSidebar, accountReady, setError],
   );
 
   const deleteConversation = useCallback(
     async (id: string) => {
-      if (!sessionReady || loading || streaming) {
+      if (!accountReady || loading || streaming) {
         return;
       }
 
@@ -265,7 +265,7 @@ export function useChatThreads({
       conversationId,
       loading,
       openThread,
-      sessionReady,
+      accountReady,
       setConversationId,
       setConversations,
       setError,

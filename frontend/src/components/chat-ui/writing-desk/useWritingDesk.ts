@@ -21,7 +21,7 @@ function useAutoClearFlash(active: boolean, clear: () => void) {
   }, [active, clear]);
 }
 
-export function useWritingDesk(open: boolean, sessionReady: boolean) {
+export function useWritingDesk(open: boolean, accountReady: boolean) {
   const [drafts, setDrafts] = useState<WritingDraftSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function useWritingDesk(open: boolean, sessionReady: boolean) {
   useAutoClearFlash(copiedFlash, clearCopiedFlash);
 
   const load = useCallback(async () => {
-    if (!sessionReady) {
+    if (!accountReady) {
       return;
     }
     setLoading(true);
@@ -61,7 +61,7 @@ export function useWritingDesk(open: boolean, sessionReady: boolean) {
     } finally {
       setLoading(false);
     }
-  }, [sessionReady]);
+  }, [accountReady]);
 
   useEffect(() => {
     if (!open) {

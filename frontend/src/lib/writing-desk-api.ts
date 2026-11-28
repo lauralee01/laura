@@ -1,6 +1,5 @@
+import { authedFetch } from './api-client';
 import { getApiBaseUrl } from './api-base';
-
-const cred: RequestInit = { credentials: 'include' };
 
 export type WritingDraftSummary = {
   id: number;
@@ -126,7 +125,7 @@ function parseDraft(value: unknown): WritingDraft | null {
 
 export async function listWritingDrafts(): Promise<WritingDraftSummary[]> {
   const url = `${getApiBaseUrl()}/writing-desk`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const data = await readJson(res);
   if (typeof data !== 'object' || data === null) {
     throw new Error('Writing desk list response was not an object.');
@@ -145,7 +144,7 @@ export async function listWritingDrafts(): Promise<WritingDraftSummary[]> {
 
 export async function getWritingDraft(id: number): Promise<WritingDraft> {
   const url = `${getApiBaseUrl()}/writing-desk/${id}`;
-  const res = await fetch(url, { method: 'GET', ...cred });
+  const res = await authedFetch(url, { method: 'GET' });
   const data = await readJson(res);
   if (typeof data !== 'object' || data === null) {
     throw new Error('Writing desk get response was not an object.');
@@ -163,10 +162,9 @@ export async function createWritingDraft(input: {
   tone?: string | null;
 }): Promise<WritingDraft> {
   const url = `${getApiBaseUrl()}/writing-desk`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify(input),
   });
   const data = await readJson(res);
@@ -185,10 +183,9 @@ export async function updateWritingDraft(
   input: { title?: string; body?: string; tone?: string | null },
 ): Promise<WritingDraft> {
   const url = `${getApiBaseUrl()}/writing-desk/${id}`;
-  const res = await fetch(url, {
+  const res = await authedFetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    ...cred,
     body: JSON.stringify(input),
   });
   const data = await readJson(res);
@@ -204,6 +201,6 @@ export async function updateWritingDraft(
 
 export async function deleteWritingDraft(id: number): Promise<void> {
   const url = `${getApiBaseUrl()}/writing-desk/${id}`;
-  const res = await fetch(url, { method: 'DELETE', ...cred });
+  const res = await authedFetch(url, { method: 'DELETE' });
   await readJson(res);
 }

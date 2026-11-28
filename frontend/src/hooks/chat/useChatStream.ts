@@ -11,7 +11,7 @@ import type { StoredChatMessage } from '@/lib/chat-types';
 import { isAbortError, shouldRefreshGoogleStatus } from './utils';
 
 type Options = {
-  sessionReady: boolean;
+  accountReady: boolean;
   conversationId: string | undefined;
   conversationIdRef: React.MutableRefObject<string | undefined>;
   messages: StoredChatMessage[];
@@ -26,7 +26,7 @@ type Options = {
  * In-flight send/stream lifecycle: abort, optimistic user turn, token chunks.
  */
 export function useChatStream({
-  sessionReady,
+  accountReady,
   conversationId,
   conversationIdRef,
   messages,
@@ -61,7 +61,7 @@ export function useChatStream({
     async (rawText: string) => {
       const submittedText = rawText.trim();
 
-      if (!submittedText || loading || streaming || !sessionReady) {
+      if (!submittedText || loading || streaming || !accountReady) {
         return;
       }
 
@@ -246,7 +246,7 @@ export function useChatStream({
       messages,
       pinToBottom,
       reloadSidebar,
-      sessionReady,
+      accountReady,
       setConversationId,
       setError,
       setMessages,

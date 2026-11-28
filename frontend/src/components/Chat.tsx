@@ -17,7 +17,7 @@ import {
 
 export function Chat() {
   const {
-    sessionReady,
+    accountReady,
     conversationId,
     conversations,
     messages,
@@ -53,8 +53,8 @@ export function Chat() {
    * Keep composer + sidebar locked for the full stream lifecycle, not just
    * until the first token (loading used to flip false on first chunk).
    */
-  const sidebarDisabled = isBusy || !sessionReady;
-  const composerDisabled = isBusy || !sessionReady;
+  const sidebarDisabled = isBusy || !accountReady;
+  const composerDisabled = isBusy || !accountReady;
 
   const onNewChat = useCallback(() => {
     void handleNewChat();
@@ -144,10 +144,10 @@ export function Chat() {
 
   return (
     <div className="flex h-[100dvh] min-h-0 bg-transparent text-ink">
-      <ChatDesktopSidebar sessionReady={sessionReady} {...sidebarProps} />
+      <ChatDesktopSidebar accountReady={accountReady} {...sidebarProps} />
 
       <ChatMobileDrawer
-        sessionReady={sessionReady}
+        accountReady={accountReady}
         open={sidebarOpen}
         onClose={onCloseSidebar}
         {...sidebarProps}
@@ -155,7 +155,7 @@ export function Chat() {
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <MobileChatHeader
-          sessionReady={sessionReady}
+          accountReady={accountReady}
           onOpenSidebar={onOpenSidebar}
         />
 
@@ -185,7 +185,7 @@ export function Chat() {
         )}
 
         <div className="shrink-0 px-3 md:px-6">
-          <GoogleConnectTip sessionReady={sessionReady} />
+          <GoogleConnectTip accountReady={accountReady} />
         </div>
 
         <ChatComposer
@@ -201,19 +201,19 @@ export function Chat() {
       <MemoryBrowserPanel
         open={memoriesOpen}
         onClose={onCloseMemories}
-        sessionReady={sessionReady}
+        accountReady={accountReady}
       />
 
       <WritingDeskPanel
         open={writingDeskOpen}
         onClose={onCloseWritingDesk}
-        sessionReady={sessionReady}
+        accountReady={accountReady}
       />
 
       <SettingsPanel
         open={settingsOpen}
         onClose={onCloseSettings}
-        sessionReady={sessionReady}
+        accountReady={accountReady}
       />
     </div>
   );
