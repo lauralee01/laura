@@ -25,7 +25,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
   }
 
   /**
-   * Returns stored Google tokens for a browser session, or null if never connected.
+   * Returns stored Google tokens for a user, or null if never connected.
    */
   async loadCredentials(userId: string): Promise<GoogleCredentials | null> {
     const uid = userId.trim();
@@ -60,7 +60,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
   }
 
   /**
-   * Upsert tokens for a session. Preserves existing refresh_token if Google omits it on refresh.
+   * Upsert tokens for a user. Preserves existing refresh_token if Google omits it on refresh.
    */
   async upsertTokens(
     userId: string,
@@ -147,6 +147,6 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
       [uid],
     );
 
-    this.logger.log(`[OAuth] deleted Google credentials for session`);
+    this.logger.log(`[OAuth] deleted Google credentials for user`);
   }
 }

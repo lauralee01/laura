@@ -6,7 +6,7 @@ export type ChatPerfLog = {
    * Same window as prefetchMs after speed-3; kept for log continuity.
    */
   ensureConversationMs: number;
-  /** Parallel ensureConversation + session prefs + tools. */
+  /** Parallel ensureConversation + user prefs + tools. */
   prefetchMs: number;
   /** DB history load when the client did not send turns (0 when skipped). */
   historyMs: number;

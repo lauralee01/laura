@@ -9,7 +9,7 @@ import { userFingerprint as fingerprintUser } from './google-oauth.utils';
 export type { GoogleCredentials } from './google-oauth.types';
 
 /**
- * Public facade: session token lookup, OAuth2 client for APIs, consent flow.
+ * Public facade: token lookup, OAuth2 client for APIs, consent flow.
  * Implementation is split across config, credentials, flow, and persistence services.
  */
 @Injectable()

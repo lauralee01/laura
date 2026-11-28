@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ToolReplyInput } from '../../action-receipt.types';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import { PendingRequestService } from '../../pending-request.service';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import { getSlotTimeZone } from '../tool-orchestrator.intent-slots';
 import type {
   PendingCalendarCreatePayload,
@@ -17,7 +17,7 @@ import { CalendarMutationHandler } from './calendar-mutation.handler';
 @Injectable()
 export class CalendarPendingTimezoneFlow {
   constructor(
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
     private readonly pendingRequestService: PendingRequestService,
     private readonly calendarListHandler: CalendarListHandler,
     private readonly calendarCreateHandler: CalendarCreateHandler,
@@ -34,7 +34,7 @@ export class CalendarPendingTimezoneFlow {
     }
 
     try {
-      await this.sessionPreferences.setTimeZone(userId, tzCandidate);
+      await this.userPreferences.setTimeZone(userId, tzCandidate);
     } catch (e: unknown) {
       return formatToolFailureMessage('set timezone', e);
     }

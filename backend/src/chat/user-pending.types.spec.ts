@@ -1,4 +1,4 @@
-import { parsePendingDocument } from './session-pending.types';
+import { parsePendingDocument } from './user-pending.types';
 
 describe('parsePendingDocument', () => {
   it('migrates legacy web-search-only pending blobs', () => {

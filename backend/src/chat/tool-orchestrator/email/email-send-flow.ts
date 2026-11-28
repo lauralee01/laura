@@ -7,7 +7,7 @@ import type {
   PendingRequest,
   PendingRequestService,
 } from '../../pending-request.service';
-import type { SessionPreferencesService } from '../../session-preferences.service';
+import type { UserPreferencesService } from '../../user-preferences.service';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import {
@@ -21,7 +21,7 @@ import { isEmailDraftDeleteRequest } from './email-utils';
 
 export type EmailSendFlowDeps = EmailSendActionDeps & {
   pendingRequestService: PendingRequestService;
-  sessionPreferences: SessionPreferencesService;
+  userPreferences: UserPreferencesService;
 };
 
 export async function handlePendingEmailSendTurn(
@@ -96,7 +96,7 @@ export async function handleEmailDraftFollowUp(
     }
 
     const remembered =
-      await deps.sessionPreferences.getLastEmailDraft(userId);
+      await deps.userPreferences.getLastEmailDraft(userId);
     if (remembered) {
       const synthetic: PendingRequest<PendingEmailSendPayload> = {
         actionType: 'email_send',

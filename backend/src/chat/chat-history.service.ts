@@ -43,8 +43,8 @@ export class ChatHistoryService implements OnModuleDestroy {
   }
 
   /**
-   * Load messages for a session. If `conversationId` is set, that thread must belong to the session.
-   * Otherwise returns the most recently updated conversation for the session.
+   * Load messages for a user. If `conversationId` is set, that thread must belong to the user.
+   * Otherwise returns the most recently updated conversation for the user.
    */
   async getConversationHistory(
     userId: string,
@@ -159,7 +159,7 @@ export class ChatHistoryService implements OnModuleDestroy {
     }
 
     // If the client already supplied a conversation ID,
-    // verify that it belongs to this session.
+    // verify that it belongs to this user.
     const incomingId = (conversationId ?? '').trim();
     if (incomingId) {
       const existing = await this.pool.query<{ id: string }>(

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import { getSlotTimeZone } from '../tool-orchestrator.intent-slots';
 import type { IntentEnvelope } from '../../intent/intent.types';
 
@@ -10,10 +10,10 @@ export const CALENDAR_TIMEZONE_PROMPT =
 
 @Injectable()
 export class CalendarTimezoneService {
-  constructor(private readonly sessionPreferences: SessionPreferencesService) { }
+  constructor(private readonly userPreferences: UserPreferencesService) { }
 
   /**
-   * Resolves timezone from the intent slot first, then session prefs.
+   * Resolves timezone from the intent slot first, then user prefs.
    * Returns null when neither is available so callers can set pending
    * and ask the user (instead of hard-failing).
    */
@@ -28,7 +28,7 @@ export class CalendarTimezoneService {
     }
 
     const storedTimeZone =
-      await this.sessionPreferences.getTimeZone(userId);
+      await this.userPreferences.getTimeZone(userId);
 
     if (!storedTimeZone?.trim()) {
       return null;

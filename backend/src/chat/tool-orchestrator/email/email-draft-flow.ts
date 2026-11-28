@@ -8,7 +8,7 @@ import type {
   PendingRequest,
   PendingRequestService,
 } from '../../pending-request.service';
-import type { SessionPreferencesService } from '../../session-preferences.service';
+import type { UserPreferencesService } from '../../user-preferences.service';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import { extractDraftEmailArgs } from '../tool-orchestrator-llm-extractors';
 import {
@@ -21,7 +21,7 @@ import { extractEmail } from './email-utils';
 export type EmailDraftFlowDeps = EmailDraftCreateDeps & {
   llmService: LlmService;
   pendingRequestService: PendingRequestService;
-  sessionPreferences: SessionPreferencesService;
+  userPreferences: UserPreferencesService;
 };
 
 export async function startEmailDraft(
@@ -97,7 +97,7 @@ export async function startEmailDraft(
   }
 
   if (!recipients.length && recipientName && context?.trim()) {
-    const known = await deps.sessionPreferences.findEmailContact(
+    const known = await deps.userPreferences.findEmailContact(
       userId,
       conversationId,
       recipientName,

@@ -1,6 +1,6 @@
 import type { IntentId } from './intent/intent.types';
 import { hasCalendarPending } from './pending-policy';
-import type { ToolPendingMap } from './session-pending.types';
+import type { ToolPendingMap } from './user-pending.types';
 
 const INTENT_STATUS_LABELS: Partial<Record<IntentId, string>> = {
   web_search: 'Searching the web…',

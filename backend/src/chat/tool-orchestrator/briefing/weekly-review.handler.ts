@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import {
   formatCurrentDateTime,
-  resolveSessionTimeZone,
+  resolveUserTimeZone,
 } from '../../datetime-context';
 import { ChatHistoryService } from '../../chat-history.service';
 import { MemoryService } from '../../../memory/memory.service';
@@ -23,9 +23,9 @@ export class WeeklyReviewHandler {
 
   async handleWeeklyReview(
     userId: string,
-    sessionTz: string | null,
+    userTz: string | null,
   ): Promise<string> {
-    const timeZone = resolveSessionTimeZone(sessionTz);
+    const timeZone = resolveUserTimeZone(userTz);
     const now = new Date();
     const formattedNow = formatCurrentDateTime(timeZone, now);
     const weekStart = new Date(now.getTime() - WEEK_MS);

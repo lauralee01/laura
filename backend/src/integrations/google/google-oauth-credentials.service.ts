@@ -36,7 +36,7 @@ export class GoogleOAuthCredentialsService {
     let creds = await this.persistence.loadCredentials(uid);
     if (!creds) {
       throw new BadRequestException(
-        'Google is not connected for this session. Use “Connect Google” in the app, then try again.',
+        'Google is not connected for your account. Use “Connect Google” in the app, then try again.',
       );
     }
 

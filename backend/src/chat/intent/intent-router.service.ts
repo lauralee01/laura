@@ -53,10 +53,10 @@ function buildClassifierUserMessage(
     lines.push(context.pendingHint.trim());
   }
 
-  if (context.sessionTimeZone?.trim()) {
+  if (context.userTimeZone?.trim()) {
     lines.push('');
     lines.push(
-      `User session timezone: ${context.sessionTimeZone.trim()}`,
+      `User session timezone: ${context.userTimeZone.trim()}`,
     );
   }
 

@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { SessionPreferencesService } from './chat/session-preferences.service';
+import { UserPreferencesService } from './chat/user-preferences.service';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -12,10 +12,10 @@ describe('AppController', () => {
       providers: [
         AppService,
         {
-          provide: SessionPreferencesService,
+          provide: UserPreferencesService,
           useValue: {
             setTimeZone: jest.fn(),
-            getSessionPrefs: jest.fn(async () => ({
+            getUserPrefs: jest.fn(async () => ({
               timeZone: null,
               location: null,
               tone: 'warm',

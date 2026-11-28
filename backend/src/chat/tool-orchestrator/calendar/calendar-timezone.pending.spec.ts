@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CalendarService } from '../../../integrations/calendar/calendar.service';
 import { PendingRequestService } from '../../pending-request.service';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import { CalendarListHandler } from './calendar-list.handler';
 import { CalendarCreateHandler } from './calendar-create.handler';
 import { CalendarMutationHandler } from './calendar-mutation.handler';
@@ -10,7 +10,7 @@ import {
   CalendarTimezoneService,
 } from './calendar-timezone.service';
 import { LlmService } from '../../../llm/llm.service';
-import type { ToolPendingMap } from '../../session-pending.types';
+import type { ToolPendingMap } from '../../user-pending.types';
 
 describe('calendar missing-timezone pending', () => {
   let pending: PendingRequestService;
@@ -33,11 +33,11 @@ describe('calendar missing-timezone pending', () => {
         CalendarCreateHandler,
         CalendarMutationHandler,
         {
-          provide: SessionPreferencesService,
+          provide: UserPreferencesService,
           useValue: {
             getTimeZone,
             setTimeZone: jest.fn(),
-            getSessionPrefs: jest.fn(async () => ({
+            getUserPrefs: jest.fn(async () => ({
               timeZone: null,
               location: null,
               tone: 'warm',
@@ -72,7 +72,7 @@ describe('calendar missing-timezone pending', () => {
     mutationHandler = module.get(CalendarMutationHandler);
   });
 
-  it('resolveTimeZone returns null when session has no timezone', async () => {
+  it('resolveTimeZone returns null when user has no timezone', async () => {
     await expect(
       timezoneService.resolveTimeZone('sess-1'),
     ).resolves.toBeNull();

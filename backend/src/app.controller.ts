@@ -8,16 +8,16 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { AppService } from './app.service';
-import { SessionPreferencesService } from './chat/session-preferences.service';
+import { UserPreferencesService } from './chat/user-preferences.service';
 import {
-  isSessionTone,
+  isUserTone,
   normalizeMeetingMinutes,
-  type SessionPrefs,
-  type SessionTone,
-} from './chat/session-prefs.types';
+  type UserPrefs,
+  type UserTone,
+} from './chat/user-prefs.types';
 import { getUserId } from './common/user/user-id';
 
-type SessionPatchBody = {
+type UserPreferencesPatchBody = {
   timeZone?: string;
   location?: string | null;
   tone?: string;
@@ -28,7 +28,7 @@ type SessionPatchBody = {
 export class AppController {
   constructor(
     private readonly appService: AppService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
   ) {}
 
   @Get()
@@ -36,27 +36,27 @@ export class AppController {
     return this.appService.getHello();
   }
 
-  @Get('session')
-  async sessionBootstrap(@Req() req: Request): Promise<
-    { ok: true } & SessionPrefs
+  @Get('me/preferences')
+  async getPreferences(@Req() req: Request): Promise<
+    { ok: true } & UserPrefs
   > {
     const userId = getUserId(req);
-    const prefs = await this.sessionPreferences.getSessionPrefs(userId);
+    const prefs = await this.userPreferences.getUserPrefs(userId);
     return { ok: true, ...prefs };
   }
 
-  @Patch('session')
-  async updateSession(
+  @Patch('me/preferences')
+  async updatePreferences(
     @Req() req: Request,
-    @Body() body: SessionPatchBody,
-  ): Promise<{ ok: true } & SessionPrefs> {
+    @Body() body: UserPreferencesPatchBody,
+  ): Promise<{ ok: true } & UserPrefs> {
     const userId = getUserId(req);
     if (!userId) {
-      throw new BadRequestException('Missing session');
+      throw new BadRequestException('Missing user');
     }
 
     if (typeof body?.timeZone === 'string' && body.timeZone.trim()) {
-      await this.sessionPreferences.setTimeZone(
+      await this.userPreferences.setTimeZone(
         userId,
         body.timeZone.trim(),
       );
@@ -64,26 +64,26 @@ export class AppController {
 
     if (body && 'location' in body) {
       if (body.location === null || body.location === '') {
-        await this.sessionPreferences.clearLocation(userId);
+        await this.userPreferences.clearLocation(userId);
       } else if (typeof body.location === 'string') {
         const loc = body.location.trim();
         if (loc) {
-          await this.sessionPreferences.setLocation(userId, loc);
+          await this.userPreferences.setLocation(userId, loc);
         } else {
-          await this.sessionPreferences.clearLocation(userId);
+          await this.userPreferences.clearLocation(userId);
         }
       }
     }
 
     if (typeof body?.tone === 'string') {
-      if (!isSessionTone(body.tone)) {
+      if (!isUserTone(body.tone)) {
         throw new BadRequestException(
           'tone must be one of: warm, concise, casual',
         );
       }
-      await this.sessionPreferences.setTone(
+      await this.userPreferences.setTone(
         userId,
-        body.tone as SessionTone,
+        body.tone as UserTone,
       );
     }
 
@@ -94,13 +94,13 @@ export class AppController {
           'defaultMeetingMinutes must be an integer between 15 and 180',
         );
       }
-      await this.sessionPreferences.setDefaultMeetingMinutes(
+      await this.userPreferences.setDefaultMeetingMinutes(
         userId,
         minutes,
       );
     }
 
-    const prefs = await this.sessionPreferences.getSessionPrefs(userId);
+    const prefs = await this.userPreferences.getUserPrefs(userId);
     return { ok: true, ...prefs };
   }
 }

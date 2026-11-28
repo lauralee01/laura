@@ -11,7 +11,7 @@ describe('laura system prompt — reminder / todo honesty', () => {
   it('adds anti-hallucination guidance for general_chat and pending_confirm', () => {
     for (const intent of ['general_chat', 'pending_confirm'] as const) {
       const extra = buildLauraChatExtraContext({
-        sessionTimeZone: 'America/New_York',
+        userTimeZone: 'America/New_York',
         storedLocation: null,
         memories: [],
         intent,
@@ -24,7 +24,7 @@ describe('laura system prompt — reminder / todo honesty', () => {
 
   it('keeps clarify follow-up guidance with expanded no-invent list', () => {
     const extra = buildLauraChatExtraContext({
-      sessionTimeZone: null,
+      userTimeZone: null,
       storedLocation: null,
       memories: [],
       intent: 'clarify',

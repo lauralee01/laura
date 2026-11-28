@@ -9,13 +9,13 @@ import {
 } from './action-receipt.types';
 import {
   formatCurrentDateTime,
-  resolveSessionTimeZone,
+  resolveUserTimeZone,
 } from './datetime-context';
 import type { IntentEnvelope } from './intent/intent.types';
 import { hasCalendarPending } from './pending-policy';
 import { PendingRequestService } from './pending-request.service';
-import { SessionPreferencesService } from './session-preferences.service';
-import type { ToolPendingMap } from './session-pending.types';
+import { UserPreferencesService } from './user-preferences.service';
+import type { ToolPendingMap } from './user-pending.types';
 import { ToolOrchestratorService } from './tool-orchestrator';
 
 export type ToolRoutingInput = {
@@ -23,8 +23,8 @@ export type ToolRoutingInput = {
   message: string;
   envelope?: IntentEnvelope;
   toolPending: ToolPendingMap;
-  sessionTz: string | null;
-  /** Prefetched session location (skips Redis in web search). */
+  userTz: string | null;
+  /** Prefetched user location (skips Redis in web search). */
   storedLocation: string | null;
   /** Active chat id — scopes same-conversation email contact reuse. */
   conversationId?: string;
@@ -58,7 +58,7 @@ export class ToolRoutingService {
   constructor(
     private readonly toolOrchestrator: ToolOrchestratorService,
     private readonly pendingRequestService: PendingRequestService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
     private readonly googleOAuthService: GoogleOAuthService,
   ) { }
 
@@ -70,7 +70,7 @@ export class ToolRoutingService {
       message,
       envelope,
       toolPending,
-      sessionTz,
+      userTz,
       storedLocation,
       conversationId,
       googleConnected,
@@ -130,19 +130,19 @@ export class ToolRoutingService {
 
         if (isEmailIntent) {
           take(
-            `I couldn't use Gmail. Google is not connected for this session. ` +
+            `I couldn't use Gmail. Google is not connected for your account. ` +
               `Use 'Connect Google' in the app, then try again.`,
           );
         } else if (envelope?.intent === 'calendar_create') {
           take(
-            `I couldn't add that to your calendar — Google is not connected for this session. ` +
+            `I couldn't add that to your calendar — Google is not connected for your account. ` +
               `I don't keep a separate to-do list; timed reminders and deadlines go on Google Calendar. ` +
               `Use 'Connect Google' in the app, then ask me again. ` +
               `If you want, I can still remember this as a note for now.`,
           );
         } else {
           take(
-            `I couldn't access Google Calendar. Google is not connected for this session. ` +
+            `I couldn't access Google Calendar. Google is not connected for your account. ` +
               `Use 'Connect Google' in the app, then try again.`,
           );
         }
@@ -214,7 +214,7 @@ export class ToolRoutingService {
     if (replyBox.value === null && !isGatedToolBlocked) {
       switch (envelope?.intent) {
         case 'current_datetime': {
-          const timeZone = resolveSessionTimeZone(sessionTz);
+          const timeZone = resolveUserTimeZone(userTz);
           const formatted = formatCurrentDateTime(timeZone);
           take(
             `The current date and time in ${timeZone} is ${formatted}.`,
@@ -228,10 +228,10 @@ export class ToolRoutingService {
               message,
               envelope,
               onChunk,
-              { location: storedLocation, timeZone: sessionTz },
+              { location: storedLocation, timeZone: userTz },
             );
           if (searchResult.kind === 'needs_location') {
-            await this.sessionPreferences.setPendingAction(userId, {
+            await this.userPreferences.setPendingAction(userId, {
               type: 'web_search_missing_location',
               message,
               envelope,
@@ -256,7 +256,7 @@ export class ToolRoutingService {
           take(
             await this.toolOrchestrator.handleMorningBriefingIntent(
               userId,
-              sessionTz,
+              userTz,
               storedLocation,
               Boolean(resolvedGoogleConnected),
             ),
@@ -267,7 +267,7 @@ export class ToolRoutingService {
           take(
             await this.toolOrchestrator.handleEveningWindDownIntent(
               userId,
-              sessionTz,
+              userTz,
               storedLocation,
               Boolean(resolvedGoogleConnected),
             ),
@@ -278,7 +278,7 @@ export class ToolRoutingService {
           take(
             await this.toolOrchestrator.handleWeeklyReviewIntent(
               userId,
-              sessionTz,
+              userTz,
             ),
           );
           break;

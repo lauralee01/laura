@@ -23,7 +23,7 @@ export class IntentShadowService {
     userId: string;
     message: string;
     pendingHint?: string;
-    sessionTimeZone?: string;
+    userTimeZone?: string;
     /** When set (e.g. after routing classify), skips a second Gemini call. */
     precomputedEnvelope?: IntentEnvelope;
     /**
@@ -47,7 +47,7 @@ export class IntentShadowService {
         (await this.intentRouter.classify({
           userMessage: input.message,
           pendingHint: input.pendingHint,
-          sessionTimeZone: input.sessionTimeZone,
+          userTimeZone: input.userTimeZone,
         }));
       this.logger.debug(
         `[intent-classify] ${JSON.stringify({

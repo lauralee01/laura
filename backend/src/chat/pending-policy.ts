@@ -4,7 +4,7 @@ import type {
   ToolPendingMap,
   WebSearchMissingLocationPending,
   WritingDeskAwaitingBodyPending,
-} from './session-pending.types';
+} from './user-pending.types';
 
 export type IntentFamily =
   | 'email'
@@ -59,7 +59,7 @@ export function familyForPendingAction(
   return PENDING_ACTION_FAMILY[actionType];
 }
 
-export type SessionPendingSnapshot = {
+export type UserPendingSnapshot = {
   tools: ToolPendingMap;
   webSearch: WebSearchMissingLocationPending | null;
   writingDesk?: WritingDeskAwaitingBodyPending | null;
@@ -160,7 +160,7 @@ export function shouldResumeWritingDeskBody(intent?: IntentId): boolean {
 }
 
 export function buildPendingHintFromSnapshot(
-  snapshot: SessionPendingSnapshot,
+  snapshot: UserPendingSnapshot,
 ): string | undefined {
   const parts: string[] = [];
   const { tools, webSearch, writingDesk } = snapshot;

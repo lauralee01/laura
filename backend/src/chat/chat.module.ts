@@ -26,7 +26,7 @@ import {
 } from './tool-orchestrator';
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
-import { SessionPreferencesService } from './session-preferences.service';
+import { UserPreferencesService } from './user-preferences.service';
 import { PendingRequestService } from './pending-request.service';
 import { IntentRouterService, IntentShadowService } from './intent';
 import { GoogleOAuthModule } from '../integrations/google/google-oauth.module';
@@ -67,7 +67,7 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
     ToolOrchestratorService,
     MemoryPersistenceService,
     ChatHistoryService,
-    SessionPreferencesService,
+    UserPreferencesService,
     PendingRequestService,
   ],
 })

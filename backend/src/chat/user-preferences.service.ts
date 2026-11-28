@@ -8,25 +8,25 @@ import {
   type AccountabilityNudgeState,
   type ConversationEmailContact,
   type LastEmailDraft,
-  type SessionPendingDocument,
+  type UserPendingDocument,
   type ToolPendingMap,
   type WebSearchMissingLocationPending,
   type WritingDeskAwaitingBodyPending,
-} from './session-pending.types';
+} from './user-pending.types';
 import {
   DEFAULT_MEETING_MINUTES,
-  DEFAULT_SESSION_TONE,
-  isSessionTone,
+  DEFAULT_USER_TONE,
+  isUserTone,
   normalizeMeetingMinutes,
-  type SessionPrefs,
-  type SessionTone,
-} from './session-prefs.types';
+  type UserPrefs,
+  type UserTone,
+} from './user-prefs.types';
 
 /** One-row chat bootstrap from `user_preferences`. */
-export type ChatSessionBootstrap = {
+export type ChatBootstrap = {
   timeZone: string | null;
   location: string | null;
-  tone: SessionTone;
+  tone: UserTone;
   defaultMeetingMinutes: number;
   webSearch: WebSearchMissingLocationPending | null;
   writingDesk: WritingDeskAwaitingBodyPending | null;
@@ -34,7 +34,7 @@ export type ChatSessionBootstrap = {
 };
 
 @Injectable()
-export class SessionPreferencesService implements OnModuleDestroy {
+export class UserPreferencesService implements OnModuleDestroy {
   private readonly pool: Pool;
 
   constructor() {
@@ -50,7 +50,7 @@ export class SessionPreferencesService implements OnModuleDestroy {
    * Single SELECT for chat replyTo bootstrap (tz + location + pending JSON).
    * Avoids the old 3–4 round-trips on the same row.
    */
-  async getChatBootstrap(userId: string): Promise<ChatSessionBootstrap> {
+  async getChatBootstrap(userId: string): Promise<ChatBootstrap> {
     const uid = (userId ?? '').trim();
     if (!uid) {
       return this.emptyBootstrap();
@@ -91,7 +91,7 @@ export class SessionPreferencesService implements OnModuleDestroy {
     };
   }
 
-  async getSessionPrefs(userId: string): Promise<SessionPrefs> {
+  async getUserPrefs(userId: string): Promise<UserPrefs> {
     const bootstrap = await this.getChatBootstrap(userId);
     return {
       timeZone: bootstrap.timeZone,
@@ -101,11 +101,11 @@ export class SessionPreferencesService implements OnModuleDestroy {
     };
   }
 
-  private emptyBootstrap(): ChatSessionBootstrap {
+  private emptyBootstrap(): ChatBootstrap {
     return {
       timeZone: null,
       location: null,
-      tone: DEFAULT_SESSION_TONE,
+      tone: DEFAULT_USER_TONE,
       defaultMeetingMinutes: DEFAULT_MEETING_MINUTES,
       webSearch: null,
       writingDesk: null,
@@ -113,8 +113,8 @@ export class SessionPreferencesService implements OnModuleDestroy {
     };
   }
 
-  private coerceTone(value: string | null | undefined): SessionTone {
-    return isSessionTone(value) ? value : DEFAULT_SESSION_TONE;
+  private coerceTone(value: string | null | undefined): UserTone {
+    return isUserTone(value) ? value : DEFAULT_USER_TONE;
   }
 
   private coerceMeetingMinutes(value: number | null | undefined): number {
@@ -124,7 +124,7 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
   private async readPendingDocument(
     userId: string,
-  ): Promise<SessionPendingDocument> {
+  ): Promise<UserPendingDocument> {
     const uid = userId.trim();
     if (!uid) return emptyPendingDocument();
 
@@ -143,7 +143,7 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
   private async writePendingDocument(
     userId: string,
-    doc: SessionPendingDocument,
+    doc: UserPendingDocument,
   ): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
@@ -279,10 +279,10 @@ export class SessionPreferencesService implements OnModuleDestroy {
     );
   }
 
-  async setTone(userId: string, tone: SessionTone): Promise<void> {
+  async setTone(userId: string, tone: UserTone): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
-    if (!isSessionTone(tone)) {
+    if (!isUserTone(tone)) {
       throw new BadRequestException(
         'tone must be one of: warm, concise, casual',
       );

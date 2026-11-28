@@ -6,7 +6,7 @@ import {
   type ToolReplyInput,
 } from '../../action-receipt.types';
 import { PendingRequestService } from '../../pending-request.service';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import {
   CALENDAR_TIMEZONE_PROMPT,
   CalendarTimezoneService,
@@ -16,7 +16,7 @@ import { getSlotString } from '../tool-orchestrator.intent-slots';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import type { PendingCalendarCreatePayload } from '../tool-orchestrator.types';
 import type { IntentEnvelope } from '../../intent/intent.types';
-import { DEFAULT_MEETING_MINUTES } from '../../session-prefs.types';
+import { DEFAULT_MEETING_MINUTES } from '../../user-prefs.types';
 
 function slotHintsFromEnvelope(envelope?: IntentEnvelope) {
   return {
@@ -33,12 +33,12 @@ export class CalendarCreateHandler {
     private readonly calendarService: CalendarService,
     private readonly pendingRequestService: PendingRequestService,
     private readonly timezoneService: CalendarTimezoneService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
   ) { }
 
   private async defaultMeetingMinutes(userId: string): Promise<number> {
     try {
-      const prefs = await this.sessionPreferences.getSessionPrefs(userId);
+      const prefs = await this.userPreferences.getUserPrefs(userId);
       return prefs.defaultMeetingMinutes || DEFAULT_MEETING_MINUTES;
     } catch {
       return DEFAULT_MEETING_MINUTES;

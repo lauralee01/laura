@@ -5,7 +5,7 @@ import { GoogleOAuthService } from '../integrations/google/google-oauth.service'
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
 import { PendingRequestService } from './pending-request.service';
-import { SessionPreferencesService } from './session-preferences.service';
+import { UserPreferencesService } from './user-preferences.service';
 import {
   buildPendingHintFromSnapshot,
   IntentShadowService,
@@ -33,12 +33,12 @@ import {
   type ConfirmPrompt,
 } from './action-receipt.types';
 import { logChatPerf } from './chat-perf';
-import type { ToolPendingMap } from './session-pending.types';
+import type { ToolPendingMap } from './user-pending.types';
 import { labelForToolTurn } from './tool-status';
 import {
   DEFAULT_MEETING_MINUTES,
-  DEFAULT_SESSION_TONE,
-} from './session-prefs.types';
+  DEFAULT_USER_TONE,
+} from './user-prefs.types';
 import { inferWritingDeskEnvelopeFromMessage } from './writing-desk-intent-fallback';
 
 type ChatReply = {
@@ -60,7 +60,7 @@ export class ChatService {
     private readonly memoryPersistenceService: MemoryPersistenceService,
     private readonly chatHistoryService: ChatHistoryService,
     private readonly pendingRequestService: PendingRequestService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
     private readonly intentShadowService: IntentShadowService,
     private readonly intentRouter: IntentRouterService,
     private readonly googleOAuthService: GoogleOAuthService,
@@ -102,29 +102,29 @@ export class ChatService {
      * (tz, location, pending JSON). Tools are pruned in-memory from that row.
      */
     const bootstrapStart = performance.now();
-    const [dbConversationId, sessionBootstrap] = await Promise.all([
+    const [dbConversationId, getPreferences] = await Promise.all([
       this.chatHistoryService.ensureConversation(userId, conversationId),
       userId
-        ? this.sessionPreferences.getChatBootstrap(userId)
+        ? this.userPreferences.getChatBootstrap(userId)
         : Promise.resolve({
             timeZone: null as string | null,
             location: null as string | null,
-            tone: DEFAULT_SESSION_TONE,
+            tone: DEFAULT_USER_TONE,
             defaultMeetingMinutes: DEFAULT_MEETING_MINUTES,
             webSearch: null,
             writingDesk: null,
             tools: {} as ToolPendingMap,
           }),
     ]);
-    const pendingAction = sessionBootstrap.webSearch;
-    const writingDeskPending = sessionBootstrap.writingDesk ?? null;
-    const sessionTz = sessionBootstrap.timeZone;
-    const storedLocation = sessionBootstrap.location;
-    const sessionTone = sessionBootstrap.tone ?? DEFAULT_SESSION_TONE;
+    const pendingAction = getPreferences.webSearch;
+    const writingDeskPending = getPreferences.writingDesk ?? null;
+    const userTz = getPreferences.timeZone;
+    const storedLocation = getPreferences.location;
+    const userTone = getPreferences.tone ?? DEFAULT_USER_TONE;
     const toolPending = userId
       ? await this.pendingRequestService.activateToolsSnapshot(
           userId,
-          sessionBootstrap.tools,
+          getPreferences.tools,
         )
       : ({} as ToolPendingMap);
     const bootstrapMs = Math.round(performance.now() - bootstrapStart);
@@ -170,7 +170,7 @@ export class ChatService {
       .classify({
         userMessage: message,
         pendingHint,
-        sessionTimeZone: sessionTz ?? undefined,
+        userTimeZone: userTz ?? undefined,
         history: priorTurns,
       })
       .then(
@@ -241,8 +241,8 @@ export class ChatService {
     ) {
       const location = message.trim();
 
-      await this.sessionPreferences.setLocation(userId, location);
-      await this.sessionPreferences.clearPendingAction(userId);
+      await this.userPreferences.setLocation(userId, location);
+      await this.userPreferences.clearPendingAction(userId);
 
       const priorEnvelope = pendingAction.envelope ?? {};
       const resumedEnvelope = {
@@ -263,7 +263,7 @@ export class ChatService {
         pendingAction.message,
         resumedEnvelope,
         trackedOnChunk,
-        { location, timeZone: sessionTz },
+        { location, timeZone: userTz },
       );
 
       const reply =
@@ -272,7 +272,7 @@ export class ChatService {
           : searchResult.text;
 
       if (searchResult.kind === 'needs_location') {
-        await this.sessionPreferences.setPendingAction(userId, {
+        await this.userPreferences.setPendingAction(userId, {
           type: 'web_search_missing_location',
           message: pendingAction.message,
           envelope: resumedEnvelope,
@@ -308,7 +308,7 @@ export class ChatService {
       pendingAction?.type === 'web_search_missing_location' &&
       shouldClearWebSearchLocationPending(envelope?.intent)
     ) {
-      await this.sessionPreferences.clearPendingAction(userId);
+      await this.userPreferences.clearPendingAction(userId);
     }
 
     /*
@@ -370,7 +370,7 @@ export class ChatService {
       writingDeskPending?.type === 'writing_desk_awaiting_body' &&
       shouldClearWritingDeskBodyPending(envelope?.intent)
     ) {
-      await this.sessionPreferences.clearWritingDeskPending(userId);
+      await this.userPreferences.clearWritingDeskPending(userId);
     }
 
     const minToolConfidence =
@@ -396,7 +396,7 @@ export class ChatService {
       userId,
       message,
       pendingHint,
-      sessionTimeZone: sessionTz ?? undefined,
+      userTimeZone: userTz ?? undefined,
       precomputedEnvelope: e,
       skipDuplicateClassify: routingClassifyFailed,
     });
@@ -409,7 +409,7 @@ export class ChatService {
     let effectiveLocation = storedLocation;
     if (userId && userLocationHint) {
       effectiveLocation = userLocationHint;
-      await this.sessionPreferences
+      await this.userPreferences
         .setLocation(userId, userLocationHint)
         .catch(() => undefined);
     }
@@ -440,7 +440,7 @@ export class ChatService {
       message,
       envelope,
       toolPending,
-      sessionTz,
+      userTz,
       storedLocation: effectiveLocation,
       conversationId: dbConversationId ?? undefined,
       googleConnected,
@@ -499,11 +499,11 @@ export class ChatService {
     }
 
     const systemPrompt = buildLauraChatSystemPrompt({
-      sessionTimeZone: sessionTz,
+      userTimeZone: userTz,
       storedLocation: effectiveLocation,
       memories,
       intent: envelope?.intent,
-      tone: sessionTone,
+      tone: userTone,
     });
 
     const llmStart = performance.now();

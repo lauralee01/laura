@@ -7,8 +7,8 @@ export type WebSearchToolResult =
     }
   | { kind: 'needs_location' };
 
-/** Prefetched session prefs so web search skips a second Redis round-trip. */
-export type WebSearchSessionContext = {
+/** Prefetched user prefs so web search skips a second Redis round-trip. */
+export type WebSearchUserContext = {
   location: string | null;
   timeZone: string | null;
 };

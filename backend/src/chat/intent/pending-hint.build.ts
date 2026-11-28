@@ -1,9 +1,9 @@
 import {
   buildPendingHintFromSnapshot,
-  type SessionPendingSnapshot,
+  type UserPendingSnapshot,
 } from '../pending-policy';
 import type { PendingRequestService } from '../pending-request.service';
-import type { WebSearchMissingLocationPending } from '../session-pending.types';
+import type { WebSearchMissingLocationPending } from '../user-pending.types';
 
 /**
  * Short text for the classifier so “yes” / “cancel” are interpreted with pending context.
@@ -17,7 +17,7 @@ export async function buildPendingHintForClassifier(
   const uid = userId.trim();
   if (!uid) return undefined;
 
-  const snapshot: SessionPendingSnapshot = {
+  const snapshot: UserPendingSnapshot = {
     tools: await pending.snapshotTools(uid),
     webSearch: webSearch ?? null,
   };

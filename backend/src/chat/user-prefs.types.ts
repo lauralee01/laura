@@ -1,23 +1,23 @@
-export const SESSION_TONE_PRESETS = ['warm', 'concise', 'casual'] as const;
+export const USER_TONE_PRESETS = ['warm', 'concise', 'casual'] as const;
 
-export type SessionTone = (typeof SESSION_TONE_PRESETS)[number];
+export type UserTone = (typeof USER_TONE_PRESETS)[number];
 
-export const DEFAULT_SESSION_TONE: SessionTone = 'warm';
+export const DEFAULT_USER_TONE: UserTone = 'warm';
 export const DEFAULT_MEETING_MINUTES = 60;
 export const MIN_MEETING_MINUTES = 15;
 export const MAX_MEETING_MINUTES = 180;
 
-export type SessionPrefs = {
+export type UserPrefs = {
   timeZone: string | null;
   location: string | null;
-  tone: SessionTone;
+  tone: UserTone;
   defaultMeetingMinutes: number;
 };
 
-export function isSessionTone(value: unknown): value is SessionTone {
+export function isUserTone(value: unknown): value is UserTone {
   return (
     typeof value === 'string' &&
-    (SESSION_TONE_PRESETS as readonly string[]).includes(value)
+    (USER_TONE_PRESETS as readonly string[]).includes(value)
   );
 }
 

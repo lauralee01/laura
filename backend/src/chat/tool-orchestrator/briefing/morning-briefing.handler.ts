@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   formatCurrentDateTime,
-  resolveSessionTimeZone,
+  resolveUserTimeZone,
 } from '../../datetime-context';
 import { CALENDAR_TIMEZONE_PROMPT } from '../calendar/calendar-timezone.service';
 import { CalendarListHandler } from '../calendar/calendar-list.handler';
@@ -20,11 +20,11 @@ export class MorningBriefingHandler {
 
   async handleMorningBriefing(
     userId: string,
-    sessionTz: string | null,
+    userTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
   ): Promise<string> {
-    const timeZone = resolveSessionTimeZone(sessionTz);
+    const timeZone = resolveUserTimeZone(userTz);
     const formattedNow = formatCurrentDateTime(timeZone);
 
     const calendar = await loadCalendarDaySection({
@@ -61,7 +61,7 @@ export class MorningBriefingHandler {
         webSearchTools: this.webSearchTools,
         userId,
         location,
-        sessionTz,
+        userTz,
         query: 'weather today',
         userMessage: `weather today in ${location}`,
       });

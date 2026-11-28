@@ -2,11 +2,11 @@
  * Grounded local datetime helpers for routing and general-chat prompts.
  */
 
-export function resolveSessionTimeZone(
-  sessionTz?: string | null,
+export function resolveUserTimeZone(
+  userTz?: string | null,
   fallback = 'America/Chicago',
 ): string {
-  const trimmed = sessionTz?.trim();
+  const trimmed = userTz?.trim();
   return trimmed || fallback;
 }
 
@@ -45,10 +45,10 @@ export function formatLocalDateIso(timeZone: string, at = new Date()): string {
 
 /** System-prompt block so general chat can answer date math accurately. */
 export function buildGroundedDateTimeContext(
-  sessionTz?: string | null,
+  userTz?: string | null,
   at = new Date(),
 ): string {
-  const timeZone = resolveSessionTimeZone(sessionTz);
+  const timeZone = resolveUserTimeZone(userTz);
   const formatted = formatCurrentDateTime(timeZone, at);
   const localDate = formatLocalDateIso(timeZone, at);
 

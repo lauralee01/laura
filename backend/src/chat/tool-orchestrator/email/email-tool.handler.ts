@@ -3,7 +3,7 @@ import { EmailService } from '../../../integrations/email/email.service';
 import { LlmService } from '../../../llm/llm.service';
 import type { ToolReplyInput } from '../../action-receipt.types';
 import { PendingRequestService } from '../../pending-request.service';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import {
@@ -27,7 +27,7 @@ export class EmailToolHandler {
     private readonly llmService: LlmService,
     private readonly emailService: EmailService,
     private readonly pendingRequestService: PendingRequestService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
   ) {}
 
   private draftDeps(): EmailDraftFlowDeps {
@@ -35,7 +35,7 @@ export class EmailToolHandler {
       llmService: this.llmService,
       emailService: this.emailService,
       pendingRequestService: this.pendingRequestService,
-      sessionPreferences: this.sessionPreferences,
+      userPreferences: this.userPreferences,
     };
   }
 
@@ -43,7 +43,7 @@ export class EmailToolHandler {
     return {
       emailService: this.emailService,
       pendingRequestService: this.pendingRequestService,
-      sessionPreferences: this.sessionPreferences,
+      userPreferences: this.userPreferences,
     };
   }
 

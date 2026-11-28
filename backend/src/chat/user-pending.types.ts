@@ -78,7 +78,7 @@ export type ConversationEmailContact = {
 
 /**
  * Soft accountability nudge anti-nag state (feature #22).
- * Session-scoped; not a tool pending confirm flow.
+ * User-scoped; not a tool pending confirm flow.
  */
 export type AccountabilityNudgeState = {
   memoryId: number;
@@ -89,7 +89,7 @@ export type AccountabilityNudgeState = {
  * Unified `user_preferences.pending_action` document.
  * Replaces the old single web-search-only JSON blob and the in-memory tool map.
  */
-export type SessionPendingDocument = {
+export type UserPendingDocument = {
   version: 1;
   webSearch?: WebSearchMissingLocationPending | null;
   tools?: ToolPendingMap;
@@ -99,7 +99,7 @@ export type SessionPendingDocument = {
   writingDesk?: WritingDeskAwaitingBodyPending | null;
 };
 
-export function emptyPendingDocument(): SessionPendingDocument {
+export function emptyPendingDocument(): UserPendingDocument {
   return {
     version: 1,
     webSearch: null,
@@ -115,7 +115,7 @@ export function normalizeContactName(name: string): string {
   return name.trim().toLowerCase();
 }
 
-export function parsePendingDocument(raw: unknown): SessionPendingDocument {
+export function parsePendingDocument(raw: unknown): UserPendingDocument {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return emptyPendingDocument();
   }

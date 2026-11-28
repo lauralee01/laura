@@ -1,7 +1,7 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { SessionPreferencesService } from './chat/session-preferences.service';
+import { UserPreferencesService } from './chat/user-preferences.service';
 import { ChatModule } from './chat/chat.module';
 import { ConfigModule } from '@nestjs/config';
 import { MemoryModule } from './memory/memory.module';
@@ -28,7 +28,7 @@ import { AuthModule } from './auth/auth.module';
     AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService, SessionPreferencesService, SessionCookieMiddleware],
+  providers: [AppService, UserPreferencesService, SessionCookieMiddleware],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

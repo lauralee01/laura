@@ -73,7 +73,7 @@ export async function loadWeatherSection(params: {
   webSearchTools: WebSearchToolHandler;
   userId: string;
   location: string;
-  sessionTz: string | null;
+  userTz: string | null;
   query: string;
   userMessage: string;
 }): Promise<string | null> {
@@ -83,7 +83,7 @@ export async function loadWeatherSection(params: {
       params.userMessage,
       weatherEnvelope(params.location, params.query),
       undefined,
-      { location: params.location, timeZone: params.sessionTz },
+      { location: params.location, timeZone: params.userTz },
     );
 
     if (result.kind !== 'reply' || !result.text?.trim()) {

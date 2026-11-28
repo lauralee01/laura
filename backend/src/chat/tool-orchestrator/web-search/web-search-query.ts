@@ -58,7 +58,7 @@ export function buildSearchQuery(
 }
 
 /**
- * Resolve Stage-1 locationHint against stored session home city.
+ * Resolve Stage-1 locationHint against the stored home city.
  * Returns null when the user asked for "near me" but no city is set.
  */
 export function resolveLocationHint(

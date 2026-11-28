@@ -9,7 +9,7 @@ import type {
   PendingRequest,
   PendingRequestService,
 } from '../../pending-request.service';
-import type { SessionPreferencesService } from '../../session-preferences.service';
+import type { UserPreferencesService } from '../../user-preferences.service';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import { rememberDraft } from './email-draft-create';
@@ -17,7 +17,7 @@ import { rememberDraft } from './email-draft-create';
 export type EmailSendActionDeps = {
   emailService: EmailService;
   pendingRequestService: PendingRequestService;
-  sessionPreferences: SessionPreferencesService;
+  userPreferences: UserPreferencesService;
 };
 
 export async function cancelPendingSendKeepDraft(
@@ -44,7 +44,7 @@ export async function deleteRememberedDraft(
     );
   const remembered =
     pendingSend?.payload ??
-    (await deps.sessionPreferences.getLastEmailDraft(userId));
+    (await deps.userPreferences.getLastEmailDraft(userId));
 
   if (!remembered?.draftId) {
     return (
@@ -56,7 +56,7 @@ export async function deleteRememberedDraft(
   try {
     await deps.emailService.deleteDraft(userId, remembered.draftId);
     await deps.pendingRequestService.clearPending(userId, 'email_send');
-    await deps.sessionPreferences.clearLastEmailDraft(userId);
+    await deps.userPreferences.clearLastEmailDraft(userId);
 
     const to = remembered.recipients.join(', ');
     const subject = remembered.subject;
@@ -91,7 +91,7 @@ export async function sendPendingEmailDraftNow(
     );
 
     await deps.pendingRequestService.clearPending(userId, 'email_send');
-    await deps.sessionPreferences.clearLastEmailDraft(userId);
+    await deps.userPreferences.clearLastEmailDraft(userId);
 
     const to = pendingSend.payload.recipients.join(', ');
     const subject = pendingSend.payload.subject;

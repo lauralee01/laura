@@ -84,8 +84,8 @@ export type IntentClassificationContext = {
   userMessage: string;
   /** Short hint, e.g. "Waiting for email send confirmation" */
   pendingHint?: string;
-  /** Session default IANA zone if already known */
-  sessionTimeZone?: string;
+  /** User default IANA zone if already known */
+  userTimeZone?: string;
   /** Prior conversation turns to provide context for intent classification. */
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
 };

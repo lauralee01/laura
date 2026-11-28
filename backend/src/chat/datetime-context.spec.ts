@@ -1,14 +1,14 @@
 import {
   buildGroundedDateTimeContext,
   formatLocalDateIso,
-  resolveSessionTimeZone,
+  resolveUserTimeZone,
 } from './datetime-context';
 
 describe('datetime-context', () => {
-  it('falls back when session timezone is missing', () => {
-    expect(resolveSessionTimeZone(null)).toBe('America/Chicago');
-    expect(resolveSessionTimeZone('  ')).toBe('America/Chicago');
-    expect(resolveSessionTimeZone('Europe/London')).toBe('Europe/London');
+  it('falls back when user timezone is missing', () => {
+    expect(resolveUserTimeZone(null)).toBe('America/Chicago');
+    expect(resolveUserTimeZone('  ')).toBe('America/Chicago');
+    expect(resolveUserTimeZone('Europe/London')).toBe('Europe/London');
   });
 
   it('formats a local ISO date in the given zone', () => {

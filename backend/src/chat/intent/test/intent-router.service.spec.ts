@@ -58,7 +58,7 @@ describe('IntentRouterService', () => {
 
     const env = await service.classify({
       userMessage: 'What do I have tomorrow?',
-      sessionTimeZone: 'America/Chicago',
+      userTimeZone: 'America/Chicago',
     });
 
     expect(env.intent).toBe('calendar_list');

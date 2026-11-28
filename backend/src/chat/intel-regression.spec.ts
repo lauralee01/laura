@@ -6,14 +6,14 @@ import { ToolOrchestratorService } from './tool-orchestrator';
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
 import { PendingRequestService } from './pending-request.service';
-import { SessionPreferencesService } from './session-preferences.service';
+import { UserPreferencesService } from './user-preferences.service';
 import { IntentShadowService, IntentRouterService } from './intent';
 import { GoogleOAuthService } from '../integrations/google/google-oauth.service';
 import { EmailToolHandler } from './tool-orchestrator/email/email-tool.handler';
 import { EmailService } from '../integrations/email/email.service';
 import { ToolRoutingService } from './tool-routing.service';
 import type { IntentEnvelope } from './intent/intent.types';
-import type { ToolPendingMap } from './session-pending.types';
+import type { ToolPendingMap } from './user-pending.types';
 
 function envelope(
   intent: IntentEnvelope['intent'],
@@ -124,7 +124,7 @@ describe('chat pipeline intelligence regressions', () => {
           },
         },
         {
-          provide: SessionPreferencesService,
+          provide: UserPreferencesService,
           useValue: {
             getChatBootstrap: jest.fn(async () => ({
               timeZone: 'America/Chicago',
@@ -343,7 +343,7 @@ describe('email draft without @ gate', () => {
           },
         },
         {
-          provide: SessionPreferencesService,
+          provide: UserPreferencesService,
           useValue: {
             getLastEmailDraft: jest.fn().mockResolvedValue(null),
             setLastEmailDraft: jest.fn(),
@@ -440,7 +440,7 @@ describe('same-conversation email contact reuse', () => {
           },
         },
         {
-          provide: SessionPreferencesService,
+          provide: UserPreferencesService,
           useValue: {
             getLastEmailDraft: jest.fn().mockResolvedValue(null),
             setLastEmailDraft: jest.fn(),

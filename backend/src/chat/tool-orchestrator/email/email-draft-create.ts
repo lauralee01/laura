@@ -5,8 +5,8 @@ import {
   type ToolReplyInput,
 } from '../../action-receipt.types';
 import type { PendingRequestService } from '../../pending-request.service';
-import type { SessionPreferencesService } from '../../session-preferences.service';
-import type { LastEmailDraft } from '../../session-pending.types';
+import type { UserPreferencesService } from '../../user-preferences.service';
+import type { LastEmailDraft } from '../../user-pending.types';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import type { CreateGmailDraftArgs } from './email-draft.types';
@@ -14,15 +14,15 @@ import type { CreateGmailDraftArgs } from './email-draft.types';
 export type EmailDraftCreateDeps = {
   emailService: EmailService;
   pendingRequestService: PendingRequestService;
-  sessionPreferences: SessionPreferencesService;
+  userPreferences: UserPreferencesService;
 };
 
 export async function rememberDraft(
-  deps: Pick<EmailDraftCreateDeps, 'sessionPreferences'>,
+  deps: Pick<EmailDraftCreateDeps, 'userPreferences'>,
   userId: string,
   draft: Pick<LastEmailDraft, 'draftId' | 'recipients' | 'subject' | 'body'>,
 ): Promise<void> {
-  await deps.sessionPreferences.setLastEmailDraft(userId, {
+  await deps.userPreferences.setLastEmailDraft(userId, {
     draftId: draft.draftId,
     recipients: draft.recipients,
     subject: draft.subject,
@@ -39,7 +39,7 @@ export async function createGmailDraft(
 ): Promise<ToolReplyInput> {
   try {
     if (args.recipientName && args.recipients[0]) {
-      await deps.sessionPreferences.upsertEmailContact(
+      await deps.userPreferences.upsertEmailContact(
         userId,
         conversationId,
         args.recipientName,

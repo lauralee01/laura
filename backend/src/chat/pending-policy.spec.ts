@@ -7,7 +7,7 @@ import {
   shouldResumeWebSearchLocation,
   shouldResumeWritingDeskBody,
 } from './pending-policy';
-import type { ToolPendingMap } from './session-pending.types';
+import type { ToolPendingMap } from './user-pending.types';
 
 function toolsWith(
   partial: ToolPendingMap,

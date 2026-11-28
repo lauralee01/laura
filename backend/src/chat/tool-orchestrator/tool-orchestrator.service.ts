@@ -10,7 +10,7 @@ import { EmailToolHandler } from './email/email-tool.handler';
 import { WritingDeskToolHandler } from './writing-desk/writing-desk-tool.handler';
 import { WebSearchToolHandler } from './web-search/web-search-tool.handler';
 import type {
-  WebSearchSessionContext,
+  WebSearchUserContext,
   WebSearchToolResult,
 } from './web-search/web-search-tool.types';
 import { ToolPendingFlowService } from './tool-pending-flow.service';
@@ -43,13 +43,13 @@ export class ToolOrchestratorService {
 
   handleMorningBriefingIntent(
     userId: string,
-    sessionTz: string | null,
+    userTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
   ): Promise<string> {
     return this.morningBriefingHandler.handleMorningBriefing(
       userId,
-      sessionTz,
+      userTz,
       storedLocation,
       googleConnected,
     );
@@ -57,13 +57,13 @@ export class ToolOrchestratorService {
 
   handleEveningWindDownIntent(
     userId: string,
-    sessionTz: string | null,
+    userTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
   ): Promise<string> {
     return this.eveningWindDownHandler.handleEveningWindDown(
       userId,
-      sessionTz,
+      userTz,
       storedLocation,
       googleConnected,
     );
@@ -71,9 +71,9 @@ export class ToolOrchestratorService {
 
   handleWeeklyReviewIntent(
     userId: string,
-    sessionTz: string | null,
+    userTz: string | null,
   ): Promise<string> {
-    return this.weeklyReviewHandler.handleWeeklyReview(userId, sessionTz);
+    return this.weeklyReviewHandler.handleWeeklyReview(userId, userTz);
   }
 
   handleWritingDeskSaveIntent(
@@ -167,14 +167,14 @@ export class ToolOrchestratorService {
     message: string,
     envelope?: IntentEnvelope,
     onChunk?: (chunk: string) => void,
-    sessionContext?: WebSearchSessionContext,
+    userContext?: WebSearchUserContext,
   ): Promise<WebSearchToolResult> {
     return this.webSearchTools.handleWebSearchIntent(
       userId,
       message,
       envelope,
       onChunk,
-      sessionContext,
+      userContext,
     );
   }
 

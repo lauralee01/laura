@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { LlmService } from '../../../llm/llm.service';
 import { WebSearchService } from '../../../integrations/web-search/web-search.service';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import {
   buildCurrentContext,
@@ -22,12 +22,12 @@ import {
   synthesizeWebSearchReply,
 } from './web-search-synthesis';
 import type {
-  WebSearchSessionContext,
+  WebSearchUserContext,
   WebSearchToolResult,
 } from './web-search-tool.types';
 
 export type {
-  WebSearchSessionContext,
+  WebSearchUserContext,
   WebSearchToolResult,
 } from './web-search-tool.types';
 
@@ -36,7 +36,7 @@ export class WebSearchToolHandler {
   constructor(
     private readonly webSearch: WebSearchService,
     private readonly llm: LlmService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
   ) {}
 
   async handleWebSearchIntent(
@@ -44,7 +44,7 @@ export class WebSearchToolHandler {
     message: string,
     envelope?: IntentEnvelope,
     onChunk?: (chunk: string) => void,
-    sessionContext?: WebSearchSessionContext,
+    userContext?: WebSearchUserContext,
   ): Promise<WebSearchToolResult> {
     try {
       const rawQuery = getSearchQuery(message, envelope);
@@ -56,13 +56,13 @@ export class WebSearchToolHandler {
        */
       let storedLocation: string | null;
       let storedTimeZone: string | null;
-      if (sessionContext) {
-        storedLocation = sessionContext.location;
-        storedTimeZone = sessionContext.timeZone;
+      if (userContext) {
+        storedLocation = userContext.location;
+        storedTimeZone = userContext.timeZone;
       } else {
         [storedLocation, storedTimeZone] = await Promise.all([
-          this.sessionPreferences.getLocation(userId),
-          this.sessionPreferences.getTimeZone(userId),
+          this.userPreferences.getLocation(userId),
+          this.userPreferences.getTimeZone(userId),
         ]);
       }
 

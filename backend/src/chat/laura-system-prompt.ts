@@ -1,11 +1,11 @@
 import type { IntentId } from './intent/intent.types';
 import { buildGroundedDateTimeContext } from './datetime-context';
 import {
-  DEFAULT_SESSION_TONE,
-  type SessionTone,
-} from './session-prefs.types';
+  DEFAULT_USER_TONE,
+  type UserTone,
+} from './user-prefs.types';
 
-function toneStyleInstruction(tone: SessionTone): string {
+function toneStyleInstruction(tone: UserTone): string {
   switch (tone) {
     case 'concise':
       return (
@@ -34,7 +34,7 @@ function toneStyleInstruction(tone: SessionTone): string {
 }
 
 export function buildLauraSystemBasePrompt(
-  tone: SessionTone = DEFAULT_SESSION_TONE,
+  tone: UserTone = DEFAULT_USER_TONE,
 ): string {
   return (
     'You are Laura, a calm, thoughtful, and practical personal AI assistant. ' +
@@ -72,16 +72,16 @@ export function buildLauraSystemBasePrompt(
 }
 
 export function buildLauraChatExtraContext(input: {
-  sessionTimeZone: string | null | undefined;
+  userTimeZone: string | null | undefined;
   storedLocation: string | null | undefined;
   memories: Array<{ content: string }>;
   intent?: IntentId;
 }): string {
-  let extraContext = buildGroundedDateTimeContext(input.sessionTimeZone);
+  let extraContext = buildGroundedDateTimeContext(input.userTimeZone);
 
-  if (input.sessionTimeZone) {
+  if (input.userTimeZone) {
     extraContext +=
-      `\n\nThe user's saved timezone is ${input.sessionTimeZone}. ` +
+      `\n\nThe user's saved timezone is ${input.userTimeZone}. ` +
       `Treat this as the user's default local timezone unless they explicitly tell you they are traveling or using a different timezone. ` +
       `Use it whenever reasoning about dates, times, schedules, calendar events, reminders, local time, or when the user asks about their timezone.`;
   }
@@ -123,13 +123,13 @@ export function buildLauraChatExtraContext(input: {
 }
 
 export function buildLauraChatSystemPrompt(input: {
-  sessionTimeZone: string | null | undefined;
+  userTimeZone: string | null | undefined;
   storedLocation: string | null | undefined;
   memories: Array<{ content: string }>;
   intent?: IntentId;
-  tone?: SessionTone;
+  tone?: UserTone;
 }): string {
-  const tone = input.tone ?? DEFAULT_SESSION_TONE;
+  const tone = input.tone ?? DEFAULT_USER_TONE;
   return (
     buildLauraSystemBasePrompt(tone) + buildLauraChatExtraContext(input)
   );

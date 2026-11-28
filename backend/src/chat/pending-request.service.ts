@@ -1,16 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { SessionPreferencesService } from './session-preferences.service';
+import { UserPreferencesService } from './user-preferences.service';
 import type {
   PendingActionType,
   PendingRequest,
   ToolPendingMap,
-} from './session-pending.types';
+} from './user-pending.types';
 
 export type {
   PendingActionType,
   PendingRequest,
   PendingSlotName,
-} from './session-pending.types';
+} from './user-pending.types';
 
 /**
  * Durable pending-intent store keyed by user + action type.
@@ -20,7 +20,7 @@ export type {
 @Injectable()
 export class PendingRequestService {
   constructor(
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
   ) { }
 
   async setPending<TPayload>(
@@ -46,7 +46,7 @@ export class PendingRequestService {
 
     const tools = await this.loadActiveTools(uid);
     tools[next.actionType] = next as PendingRequest<unknown>;
-    await this.sessionPreferences.saveToolPendingMap(uid, tools);
+    await this.userPreferences.saveToolPendingMap(uid, tools);
   }
 
   async getPending<TPayload>(
@@ -72,7 +72,7 @@ export class PendingRequestService {
     const tools = await this.loadActiveTools(uid);
     if (!(actionType in tools)) return;
     delete tools[actionType];
-    await this.sessionPreferences.saveToolPendingMap(uid, tools);
+    await this.userPreferences.saveToolPendingMap(uid, tools);
   }
 
   async hasAny(
@@ -83,7 +83,7 @@ export class PendingRequestService {
     return actionTypes.some((actionType) => Boolean(tools[actionType]));
   }
 
-  /** One DB read of all active tool pending actions for this session. */
+  /** One DB read of all active tool pending actions for this user. */
   async snapshotTools(userId: string): Promise<ToolPendingMap> {
     return this.loadActiveTools(userId.trim());
   }
@@ -120,12 +120,12 @@ export class PendingRequestService {
       }
     }
     if (changed) {
-      await this.sessionPreferences.saveToolPendingMap(uid, tools);
+      await this.userPreferences.saveToolPendingMap(uid, tools);
     }
   }
 
   private async loadActiveTools(userId: string): Promise<ToolPendingMap> {
-    const tools = await this.sessionPreferences.getToolPendingMap(userId);
+    const tools = await this.userPreferences.getToolPendingMap(userId);
     return this.pruneExpiredTools(userId, tools);
   }
 
@@ -145,7 +145,7 @@ export class PendingRequestService {
     }
 
     if (changed) {
-      await this.sessionPreferences.saveToolPendingMap(userId, tools);
+      await this.userPreferences.saveToolPendingMap(userId, tools);
     }
 
     return tools;

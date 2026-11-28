@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { WritingDeskService } from '../../../writing-desk/writing-desk.service';
-import { SessionPreferencesService } from '../../session-preferences.service';
+import { UserPreferencesService } from '../../user-preferences.service';
 import { toolOk, toolText, type ToolReplyInput } from '../../action-receipt.types';
 import type { IntentEnvelope } from '../../intent/intent.types';
 
@@ -11,7 +11,7 @@ const MIN_INLINE_BODY_CHARS = 40;
 export class WritingDeskToolHandler {
   constructor(
     private readonly writingDesk: WritingDeskService,
-    private readonly sessionPreferences: SessionPreferencesService,
+    private readonly userPreferences: UserPreferencesService,
   ) {}
 
   async handleSave(
@@ -30,7 +30,7 @@ export class WritingDeskToolHandler {
     }
 
     if (!body) {
-      await this.sessionPreferences.setWritingDeskPending(userId, {
+      await this.userPreferences.setWritingDeskPending(userId, {
         type: 'writing_desk_awaiting_body',
         title: title !== 'Untitled draft' ? title : undefined,
         tone,
@@ -42,7 +42,7 @@ export class WritingDeskToolHandler {
       );
     }
 
-    await this.sessionPreferences
+    await this.userPreferences
       .clearWritingDeskPending(userId)
       .catch(() => undefined);
 
