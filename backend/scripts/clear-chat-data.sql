@@ -12,4 +12,4 @@ TRUNCATE conversations RESTART IDENTITY CASCADE;
 -- TRUNCATE memories RESTART IDENTITY;
 -- DELETE FROM oauth_states;
 -- DELETE FROM google_oauth_tokens;
--- DELETE FROM session_preferences;
+-- DELETE FROM user_preferences;

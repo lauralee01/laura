@@ -49,7 +49,7 @@ export class WritingDeskService implements OnModuleDestroy {
       `
       SELECT id, title, body, tone, updated_at
       FROM writing_drafts
-      WHERE session_id = $1
+      WHERE user_id = $1
       ORDER BY updated_at DESC, id DESC;
       `,
       [uid],
@@ -77,7 +77,7 @@ export class WritingDeskService implements OnModuleDestroy {
       `
       SELECT id, title, body, tone, versions, created_at, updated_at
       FROM writing_drafts
-      WHERE id = $1 AND session_id = $2
+      WHERE id = $1 AND user_id = $2
       LIMIT 1;
       `,
       [id, uid],
@@ -105,7 +105,7 @@ export class WritingDeskService implements OnModuleDestroy {
 
     const res = await this.pool.query<DraftRow>(
       `
-      INSERT INTO writing_drafts (session_id, title, body, tone)
+      INSERT INTO writing_drafts (user_id, title, body, tone)
       VALUES ($1, $2, $3, $4)
       RETURNING id, title, body, tone, versions, created_at, updated_at;
       `,
@@ -159,7 +159,7 @@ export class WritingDeskService implements OnModuleDestroy {
           tone = $5,
           versions = $6::jsonb,
           updated_at = NOW()
-      WHERE id = $1 AND session_id = $2
+      WHERE id = $1 AND user_id = $2
       RETURNING id, title, body, tone, versions, created_at, updated_at;
       `,
       [
@@ -185,7 +185,7 @@ export class WritingDeskService implements OnModuleDestroy {
     const res = await this.pool.query(
       `
       DELETE FROM writing_drafts
-      WHERE id = $1 AND session_id = $2;
+      WHERE id = $1 AND user_id = $2;
       `,
       [id, uid],
     );

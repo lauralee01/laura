@@ -86,7 +86,7 @@ export type AccountabilityNudgeState = {
 };
 
 /**
- * Unified `session_preferences.pending_action` document.
+ * Unified `user_preferences.pending_action` document.
  * Replaces the old single web-search-only JSON blob and the in-memory tool map.
  */
 export type SessionPendingDocument = {

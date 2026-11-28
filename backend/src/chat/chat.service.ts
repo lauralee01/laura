@@ -98,7 +98,7 @@ export class ChatService {
       : undefined;
 
     /*
-     * Bootstrap in parallel: conversation row + one session_preferences read
+     * Bootstrap in parallel: conversation row + one user_preferences read
      * (tz, location, pending JSON). Tools are pruned in-memory from that row.
      */
     const bootstrapStart = performance.now();

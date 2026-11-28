@@ -42,7 +42,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
       `
       SELECT access_token, refresh_token, token_type, scope, expires_at
       FROM google_oauth_tokens
-      WHERE session_id = $1
+      WHERE user_id = $1
       `,
       [uid],
     );
@@ -74,10 +74,10 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
     await this.pool.query(
       `
       INSERT INTO google_oauth_tokens (
-        session_id, access_token, refresh_token, token_type, scope, expires_at, updated_at
+        user_id, access_token, refresh_token, token_type, scope, expires_at, updated_at
       )
       VALUES ($1, $2, $3, $4, $5, $6, now())
-      ON CONFLICT (session_id) DO UPDATE SET
+      ON CONFLICT (user_id) DO UPDATE SET
         access_token = EXCLUDED.access_token,
         refresh_token = COALESCE(EXCLUDED.refresh_token, google_oauth_tokens.refresh_token),
         token_type = EXCLUDED.token_type,
@@ -116,7 +116,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
     await this.pool.query(
       `
-      INSERT INTO oauth_states (state, session_id, expires_at)
+      INSERT INTO oauth_states (state, user_id, expires_at)
       VALUES ($1, $2, $3)
       `,
       [state, userId.trim(), expiresAt],
@@ -128,11 +128,11 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
    * Atomically consume a valid state row (one-time use) and return the user id.
    */
   async consumeOAuthState(state: string): Promise<string | null> {
-    const st = await this.pool.query<{ session_id: string }>(
-      `DELETE FROM oauth_states WHERE state = $1 AND expires_at >= now() RETURNING session_id`,
+    const st = await this.pool.query<{ user_id: string }>(
+      `DELETE FROM oauth_states WHERE state = $1 AND expires_at >= now() RETURNING user_id`,
       [state.trim()],
     );
-    return st.rows[0]?.session_id ?? null;
+    return st.rows[0]?.user_id ?? null;
   }
 
   async deleteCredentials(userId: string): Promise<void> {
@@ -142,7 +142,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
     await this.pool.query(
       `
     DELETE FROM google_oauth_tokens
-    WHERE session_id = $1
+    WHERE user_id = $1
     `,
       [uid],
     );

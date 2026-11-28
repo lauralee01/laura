@@ -14,7 +14,7 @@ export type {
 
 /**
  * Durable pending-intent store keyed by user + action type.
- * Persisted in `session_preferences.pending_action.tools` so multi-turn
+ * Persisted in `user_preferences.pending_action.tools` so multi-turn
  * calendar/email flows survive process restarts.
  */
 @Injectable()

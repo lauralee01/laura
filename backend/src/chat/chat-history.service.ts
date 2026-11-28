@@ -63,7 +63,7 @@ export class ChatHistoryService implements OnModuleDestroy {
         `
         SELECT id
         FROM conversations
-        WHERE id = $1 AND session_id = $2
+        WHERE id = $1 AND user_id = $2
         LIMIT 1;
         `,
         [requested, uid],
@@ -74,7 +74,7 @@ export class ChatHistoryService implements OnModuleDestroy {
         `
         SELECT id
         FROM conversations
-        WHERE session_id = $1
+        WHERE user_id = $1
         ORDER BY updated_at DESC
         LIMIT 1;
         `,
@@ -118,7 +118,7 @@ export class ChatHistoryService implements OnModuleDestroy {
           'New chat'
         ) AS preview
       FROM conversations c
-      WHERE c.session_id = $1
+      WHERE c.user_id = $1
       ORDER BY c.updated_at DESC
       LIMIT 50;
       `,
@@ -141,7 +141,7 @@ export class ChatHistoryService implements OnModuleDestroy {
     const newId = randomUUID();
     await this.pool.query(
       `
-      INSERT INTO conversations (id, session_id)
+      INSERT INTO conversations (id, user_id)
       VALUES ($1, $2);
       `,
       [newId, uid],
@@ -167,7 +167,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       SELECT id
       FROM conversations
       WHERE id = $1
-        AND session_id = $2
+        AND user_id = $2
       LIMIT 1;
       `,
         [incomingId, uid],
@@ -184,7 +184,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       `
     SELECT id
     FROM conversations
-    WHERE session_id = $1
+    WHERE user_id = $1
     ORDER BY updated_at DESC
     LIMIT 1;
     `,
@@ -201,7 +201,7 @@ export class ChatHistoryService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-    INSERT INTO conversations (id, session_id)
+    INSERT INTO conversations (id, user_id)
     VALUES ($1, $2);
     `,
       [newId, uid],
@@ -292,7 +292,7 @@ export class ChatHistoryService implements OnModuleDestroy {
     const res = await this.pool.query(
       `
       DELETE FROM conversations
-      WHERE id = $1 AND session_id = $2
+      WHERE id = $1 AND user_id = $2
       RETURNING id;
       `,
       [cid, uid],
@@ -325,7 +325,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       `
       UPDATE conversations
       SET title = $3
-      WHERE id = $1 AND session_id = $2
+      WHERE id = $1 AND user_id = $2
       RETURNING id;
       `,
       [cid, uid, stored],

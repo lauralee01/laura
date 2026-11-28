@@ -22,7 +22,7 @@ import {
   type SessionTone,
 } from './session-prefs.types';
 
-/** One-row chat bootstrap from `session_preferences`. */
+/** One-row chat bootstrap from `user_preferences`. */
 export type ChatSessionBootstrap = {
   timeZone: string | null;
   location: string | null;
@@ -65,8 +65,8 @@ export class SessionPreferencesService implements OnModuleDestroy {
     }>(
       `
       SELECT timezone, location, tone, default_meeting_minutes, pending_action
-      FROM session_preferences
-      WHERE session_id = $1
+      FROM user_preferences
+      WHERE user_id = $1
       LIMIT 1;
       `,
       [uid],
@@ -131,8 +131,8 @@ export class SessionPreferencesService implements OnModuleDestroy {
     const res = await this.pool.query<{ pending_action: unknown }>(
       `
       SELECT pending_action
-      FROM session_preferences
-      WHERE session_id = $1
+      FROM user_preferences
+      WHERE user_id = $1
       LIMIT 1;
       `,
       [uid],
@@ -166,9 +166,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-      INSERT INTO session_preferences (session_id, pending_action, updated_at)
+      INSERT INTO user_preferences (user_id, pending_action, updated_at)
       VALUES ($1, $2, NOW())
-      ON CONFLICT (session_id)
+      ON CONFLICT (user_id)
       DO UPDATE SET
         pending_action = EXCLUDED.pending_action,
         updated_at = NOW();
@@ -188,8 +188,8 @@ export class SessionPreferencesService implements OnModuleDestroy {
     const res = await this.pool.query<{ timezone: string | null }>(
       `
       SELECT timezone
-      FROM session_preferences
-      WHERE session_id = $1
+      FROM user_preferences
+      WHERE user_id = $1
       LIMIT 1;
       `,
       [uid],
@@ -217,9 +217,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-      INSERT INTO session_preferences (session_id, timezone)
+      INSERT INTO user_preferences (user_id, timezone)
       VALUES ($1, $2)
-      ON CONFLICT (session_id)
+      ON CONFLICT (user_id)
       DO UPDATE SET timezone = EXCLUDED.timezone, updated_at = now();
       `,
       [uid, tz],
@@ -233,8 +233,8 @@ export class SessionPreferencesService implements OnModuleDestroy {
     const res = await this.pool.query<{ location: string | null }>(
       `
     SELECT location
-    FROM session_preferences
-    WHERE session_id = $1
+    FROM user_preferences
+    WHERE user_id = $1
     LIMIT 1;
     `,
       [uid],
@@ -251,9 +251,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-    INSERT INTO session_preferences (session_id, location, updated_at)
+    INSERT INTO user_preferences (user_id, location, updated_at)
     VALUES ($1, $2, NOW())
-    ON CONFLICT (session_id)
+    ON CONFLICT (user_id)
     DO UPDATE SET
       location = EXCLUDED.location,
       updated_at = NOW();
@@ -268,9 +268,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-      INSERT INTO session_preferences (session_id, location, updated_at)
+      INSERT INTO user_preferences (user_id, location, updated_at)
       VALUES ($1, NULL, NOW())
-      ON CONFLICT (session_id)
+      ON CONFLICT (user_id)
       DO UPDATE SET
         location = NULL,
         updated_at = NOW();
@@ -290,9 +290,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-      INSERT INTO session_preferences (session_id, tone, updated_at)
+      INSERT INTO user_preferences (user_id, tone, updated_at)
       VALUES ($1, $2, NOW())
-      ON CONFLICT (session_id)
+      ON CONFLICT (user_id)
       DO UPDATE SET
         tone = EXCLUDED.tone,
         updated_at = NOW();
@@ -317,9 +317,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
 
     await this.pool.query(
       `
-      INSERT INTO session_preferences (session_id, default_meeting_minutes, updated_at)
+      INSERT INTO user_preferences (user_id, default_meeting_minutes, updated_at)
       VALUES ($1, $2, NOW())
-      ON CONFLICT (session_id)
+      ON CONFLICT (user_id)
       DO UPDATE SET
         default_meeting_minutes = EXCLUDED.default_meeting_minutes,
         updated_at = NOW();
