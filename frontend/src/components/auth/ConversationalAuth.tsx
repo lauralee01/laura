@@ -38,10 +38,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_NEW_PASSWORD = 8;
 const MAX_PASSWORD = 128;
 
-const TYPE_MS = 28;
-const FIRST_LINE_START_MS = 500;
-const NEXT_LINE_START_MS = 150;
-const LINE_PAUSE_MS = 350;
+const TYPE_MS = 55;
+const FIRST_LINE_START_MS = 900;
+const NEXT_LINE_START_MS = 500;
+const LINE_PAUSE_MS = 800;
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 const primaryPillClass =
