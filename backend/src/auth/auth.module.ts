@@ -1,10 +1,15 @@
 import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
 import { Pool } from 'pg';
+import { AuthController } from './auth.controller';
+import { AuthGuard } from './auth.guard';
+import { AuthService } from './auth.service';
 import { AuthSessionService } from './auth-session.service';
 import { PG_POOL } from './auth.tokens';
 import { PasswordService } from './password.service';
+import { RateLimiter } from './rate-limiter';
 
 @Module({
+  controllers: [AuthController],
   providers: [
     {
       provide: PG_POOL,
@@ -18,8 +23,11 @@ import { PasswordService } from './password.service';
     },
     PasswordService,
     AuthSessionService,
+    AuthService,
+    AuthGuard,
+    RateLimiter,
   ],
-  exports: [PasswordService, AuthSessionService],
+  exports: [PasswordService, AuthSessionService, AuthService, AuthGuard],
 })
 export class AuthModule implements OnModuleDestroy {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
