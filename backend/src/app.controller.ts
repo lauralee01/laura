@@ -16,6 +16,7 @@ import {
   type UserTone,
 } from './chat/user-prefs.types';
 import { getUserId } from './common/user/user-id';
+import { Public } from './auth/public.decorator';
 
 type UserPreferencesPatchBody = {
   timeZone?: string;
@@ -32,6 +33,7 @@ export class AppController {
   ) {}
 
   @Get()
+  @Public()
   getHello(): string {
     return this.appService.getHello();
   }

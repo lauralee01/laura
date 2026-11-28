@@ -1,4 +1,5 @@
 import { Inject, Module, OnModuleDestroy } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { Pool } from 'pg';
 import { AuthController } from './auth.controller';
 import { AuthGuard } from './auth.guard';
@@ -24,10 +25,11 @@ import { RateLimiter } from './rate-limiter';
     PasswordService,
     AuthSessionService,
     AuthService,
-    AuthGuard,
     RateLimiter,
+    // Every route requires sign-in unless it is marked @Public().
+    { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [PasswordService, AuthSessionService, AuthService, AuthGuard],
+  exports: [PasswordService, AuthSessionService, AuthService],
 })
 export class AuthModule implements OnModuleDestroy {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}

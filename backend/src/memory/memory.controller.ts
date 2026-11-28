@@ -15,7 +15,6 @@ import { getUserId } from '../common/user/user-id';
 import { MemoryService } from './memory.service';
 
 type MemoryWriteRequest = {
-  userId: string;
   content: string;
 };
 
@@ -24,7 +23,6 @@ type MemoryWriteResponse = {
 };
 
 type MemorySearchRequest = {
-  userId: string;
   query: string;
   topK?: number;
 };
@@ -121,23 +119,29 @@ export class MemoryController {
     return { ok: true };
   }
 
+  /** Writes a memory for the signed-in user. A `userId` in the body is ignored. */
   @Post('write')
-  async write(@Body() body: MemoryWriteRequest): Promise<MemoryWriteResponse> {
+  async write(
+    @Req() req: Request,
+    @Body() body: MemoryWriteRequest,
+  ): Promise<MemoryWriteResponse> {
     const id = await this.memoryService.writeMemory({
-      userId: body.userId,
+      userId: getUserId(req),
       content: body.content,
     });
     return { id };
   }
 
+  /** Searches the signed-in user's memories. A `userId` in the body is ignored. */
   @Post('search')
   async search(
+    @Req() req: Request,
     @Body() body: MemorySearchRequest,
   ): Promise<MemorySearchResponse> {
     const topK = body.topK ?? 5;
 
     const results = await this.memoryService.searchMemories({
-      userId: body.userId,
+      userId: getUserId(req),
       query: body.query,
       topK,
     });

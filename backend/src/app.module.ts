@@ -1,4 +1,4 @@
-import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { UserPreferencesService } from './chat/user-preferences.service';
@@ -10,7 +10,6 @@ import { EmailModule } from './integrations/email/email.module';
 import { CalendarModule } from './integrations/calendar/calendar.module';
 import { GoogleOAuthModule } from './integrations/google/google-oauth.module';
 import { WebSearchModule } from './integrations/web-search/web-search.module';
-import { SessionCookieMiddleware } from './common/session/session-cookie.middleware';
 import { AuthModule } from './auth/auth.module';
 
 @Module({
@@ -25,13 +24,10 @@ import { AuthModule } from './auth/auth.module';
     CalendarModule,
     GoogleOAuthModule,
     WebSearchModule,
+    // Global sign-in guard lives here (APP_GUARD).
     AuthModule,
   ],
   controllers: [AppController],
-  providers: [AppService, UserPreferencesService, SessionCookieMiddleware],
+  providers: [AppService, UserPreferencesService],
 })
-export class AppModule implements NestModule {
-  configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(SessionCookieMiddleware).forRoutes('*');
-  }
-}
+export class AppModule {}

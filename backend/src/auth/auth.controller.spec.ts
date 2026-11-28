@@ -1,4 +1,5 @@
 import { ConflictException, INestApplication } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'http';
@@ -41,7 +42,7 @@ describe('AuthController (HTTP)', () => {
       providers: [
         { provide: AuthService, useValue: auth },
         { provide: AuthSessionService, useValue: sessions },
-        AuthGuard,
+        { provide: APP_GUARD, useClass: AuthGuard },
         RateLimiter,
       ],
     }).compile();

@@ -9,14 +9,13 @@ import {
   Req,
   Res,
   UnauthorizedException,
-  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { assertTrustedOrigin } from '../common/origin';
 import { AuthService, normalizeEmail } from './auth.service';
 import { AuthSessionService } from './auth-session.service';
-import { AuthGuard } from './auth.guard';
 import { clearAuthCookie, readAuthCookie, setAuthCookie } from './auth-cookie';
+import { Public } from './public.decorator';
 import { RateLimiter } from './rate-limiter';
 import type { AuthedRequest } from './auth.types';
 
@@ -36,6 +35,7 @@ export class AuthController {
 
   @Post('check-email')
   @HttpCode(HttpStatus.OK)
+  @Public()
   async checkEmail(@Req() req: Request, @Body() body: RequestBody) {
     this.limitRequest(`ip:check-email:${req.ip}`, 20, FIFTEEN_MINUTES);
     const email = normalizeEmail(body?.email);
@@ -46,6 +46,7 @@ export class AuthController {
   }
 
   @Post('signup')
+  @Public()
   async signup(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -65,6 +66,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Public()
   async login(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -94,8 +96,10 @@ export class AuthController {
     return { user: result.user };
   }
 
+  /** Public so a stale cookie can still be cleared. */
   @Post('logout')
   @HttpCode(HttpStatus.OK)
+  @Public()
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     assertTrustedOrigin(req);
     const token = readAuthCookie(req);
@@ -107,14 +111,12 @@ export class AuthController {
   }
 
   @Get('me')
-  @UseGuards(AuthGuard)
   me(@Req() req: AuthedRequest) {
     return { user: req.authUser };
   }
 
   @Post('password')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(AuthGuard)
   async changePassword(@Req() req: AuthedRequest, @Body() body: RequestBody) {
     assertTrustedOrigin(req);
     const user = req.authUser;

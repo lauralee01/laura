@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
+import { Public } from '../../auth/public.decorator';
 import { getUserId } from '../../common/user/user-id';
 import { GoogleOAuthService } from './google-oauth.service';
 
@@ -32,8 +33,10 @@ export class GoogleOAuthController {
 
   /**
    * Google redirects the browser here after consent. We exchange the code, save tokens, then send the user back to the Next.js app.
+   * Public: the browser arrives from Google. The user is found from the `state` row, not from the cookie.
    */
   @Get('callback')
+  @Public()
   async callback(
     @Query('code') code: string | undefined,
     @Query('state') state: string | undefined,
