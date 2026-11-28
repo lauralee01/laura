@@ -1,27 +1,16 @@
 /**
- * Server-issued anonymous session (HttpOnly cookie). Call `ensureSession` before other API calls.
+ * Chat bootstrap calls. Replaced by the signed-in user check (`GET /auth/me`) in step 6 of
+ * docs/AUTH_MIGRATION_PLAN.md. Call `ensureSession` before other API calls.
  */
 
 import { getApiBaseUrl } from './api-base';
 
-import type { ActionReceipt } from './action-receipt';
-import type { ConfirmPrompt } from './confirm-prompt';
-
-export type StoredChatMessage = {
-  role: 'user' | 'assistant';
-  content: string;
-  /** Ephemeral tool receipt for the live turn (not restored from history). */
-  receipt?: ActionReceipt;
-  /** Ephemeral Confirm/Cancel chips for the live turn (not restored from history). */
-  confirmPrompt?: ConfirmPrompt;
-};
-
 /**
- * Hits `GET /session` with credentials so the API sets/refreshes the `laura_session` cookie.
+ * Hits `GET /me/preferences` with credentials so the API can set/refresh the anonymous cookie.
  * Safe to call more than once.
  */
 export async function ensureSession(): Promise<void> {
-  const url = `${getApiBaseUrl()}/session`;
+  const url = `${getApiBaseUrl()}/me/preferences`;
   const res = await fetch(url, { method: 'GET', credentials: 'include' });
   if (!res.ok) {
     throw new Error(`Session bootstrap failed (${res.status})`);
@@ -36,7 +25,7 @@ export async function syncBrowserTimeZone(): Promise<void> {
 
   if (!timeZone) return;
 
-  await fetch(`${getApiBaseUrl()}/session`, {
+  await fetch(`${getApiBaseUrl()}/me/preferences`, {
     method: 'PATCH',
     credentials: 'include',
     headers: {

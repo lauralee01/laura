@@ -1,9 +1,9 @@
 import {
-  SESSION_TONE_PRESETS,
-  type SessionTone,
-} from '@/lib/session-prefs';
+  USER_TONE_PRESETS,
+  type UserTone,
+} from '@/lib/user-prefs';
 
-const TONE_LABELS: Record<SessionTone, string> = {
+const TONE_LABELS: Record<UserTone, string> = {
   warm: 'Warm & professional',
   concise: 'Concise',
   casual: 'Casual',
@@ -15,12 +15,12 @@ const fieldClass =
   'mt-1 w-full rounded-[var(--radius-sm)] border border-border bg-canvas px-2.5 py-2 text-sm text-ink outline-none focus:border-accent/50';
 
 type Props = {
-  tone: SessionTone;
+  tone: UserTone;
   location: string;
   timeZone: string;
   meetingMinutes: string;
   disabled: boolean;
-  onToneChange: (tone: SessionTone) => void;
+  onToneChange: (tone: UserTone) => void;
   onLocationChange: (value: string) => void;
   onTimeZoneChange: (value: string) => void;
   onMeetingMinutesChange: (value: string) => void;
@@ -45,9 +45,9 @@ export function SettingsForm({
           className={fieldClass}
           value={tone}
           disabled={disabled}
-          onChange={(e) => onToneChange(e.target.value as SessionTone)}
+          onChange={(e) => onToneChange(e.target.value as UserTone)}
         >
-          {SESSION_TONE_PRESETS.map((preset) => (
+          {USER_TONE_PRESETS.map((preset) => (
             <option key={preset} value={preset}>
               {TONE_LABELS[preset]}
             </option>

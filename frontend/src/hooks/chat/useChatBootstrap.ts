@@ -6,11 +6,8 @@ import {
   fetchConversations,
   type ConversationSummary,
 } from '@/lib/chat-api';
-import {
-  ensureSession,
-  type StoredChatMessage,
-  syncBrowserTimeZone,
-} from '@/lib/session';
+import type { StoredChatMessage } from '@/lib/chat-types';
+import { ensureSession, syncBrowserTimeZone } from '@/lib/session';
 
 type Options = {
   setConversations: (value: ConversationSummary[]) => void;

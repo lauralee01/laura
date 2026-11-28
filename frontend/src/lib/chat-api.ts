@@ -2,7 +2,7 @@ import type { ActionReceipt } from './action-receipt';
 import { parseActionReceipt } from './action-receipt';
 import type { ConfirmPrompt } from './confirm-prompt';
 import { parseConfirmPrompt } from './confirm-prompt';
-import type { StoredChatMessage } from './session';
+import type { StoredChatMessage } from './chat-types';
 import { getApiBaseUrl } from './api-base';
 
 const cred: RequestInit = { credentials: 'include' };

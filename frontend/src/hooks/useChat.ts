@@ -2,14 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ConversationSummary } from '@/lib/chat-api';
-import type { StoredChatMessage } from '@/lib/session';
+import type { StoredChatMessage } from '@/lib/chat-types';
 import { useChatBootstrap } from './chat/useChatBootstrap';
 import { useChatScroll } from './chat/useChatScroll';
 import { useChatStream } from './chat/useChatStream';
 import { useChatThreads } from './chat/useChatThreads';
 
 /**
- * Chat shell composer: shared transcript/session state + focused sub-hooks
+ * Chat shell composer: shared transcript state + focused sub-hooks
  * for bootstrap, streaming, threads, and scroll.
  */
 export function useChat() {

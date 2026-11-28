@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import {
-  fetchSessionPrefs,
-  patchSessionPrefs,
-  type SessionPrefs,
-  type SessionTone,
-} from '@/lib/session-prefs';
+  fetchUserPrefs,
+  patchUserPrefs,
+  type UserPrefs,
+  type UserTone,
+} from '@/lib/user-prefs';
 
 export function useSettingsPanel(open: boolean, sessionReady: boolean) {
-  const [prefs, setPrefs] = useState<SessionPrefs | null>(null);
-  const [tone, setTone] = useState<SessionTone>('warm');
+  const [prefs, setPrefs] = useState<UserPrefs | null>(null);
+  const [tone, setTone] = useState<UserTone>('warm');
   const [location, setLocation] = useState('');
   const [timeZone, setTimeZone] = useState('');
   const [meetingMinutes, setMeetingMinutes] = useState('60');
@@ -21,7 +21,7 @@ export function useSettingsPanel(open: boolean, sessionReady: boolean) {
 
   const clearSavedFlash = useCallback(() => setSavedFlash(false), []);
 
-  const applyPrefs = useCallback((next: SessionPrefs) => {
+  const applyPrefs = useCallback((next: UserPrefs) => {
     setPrefs(next);
     setTone(next.tone);
     setLocation(next.location ?? '');
@@ -36,7 +36,7 @@ export function useSettingsPanel(open: boolean, sessionReady: boolean) {
     setLoading(true);
     setError(null);
     try {
-      applyPrefs(await fetchSessionPrefs());
+      applyPrefs(await fetchUserPrefs());
     } catch (err: unknown) {
       setError(
         err instanceof Error ? err.message : 'Could not load settings.',
@@ -78,7 +78,7 @@ export function useSettingsPanel(open: boolean, sessionReady: boolean) {
     setError(null);
     setSavedFlash(false);
     try {
-      const next = await patchSessionPrefs({
+      const next = await patchUserPrefs({
         tone,
         timeZone: timeZone.trim(),
         location: location.trim() ? location.trim() : null,

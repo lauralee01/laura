@@ -65,7 +65,7 @@ export function SettingsPanel({ open, onClose, sessionReady }: Props) {
               Settings
             </h2>
             <p className="mt-0.5 text-xs text-ink-muted">
-              Defaults for this Laura session
+              Your defaults for Laura
             </p>
           </div>
           <button

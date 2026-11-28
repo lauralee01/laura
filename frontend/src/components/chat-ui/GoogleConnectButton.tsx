@@ -91,7 +91,7 @@ export function GoogleConnectButton({
         className={`inline-flex items-center gap-1.5 text-[11px] font-medium text-ink-muted ${
           isSidebar ? 'w-full justify-center' : ''
         }`}
-        title="Gmail & Calendar for this session"
+        title="Gmail & Calendar for your account"
       >
         <span
           className="h-1.5 w-1.5 rounded-full bg-success"

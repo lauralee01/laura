@@ -9,7 +9,7 @@ import {
   renameConversation as renameConversationApi,
   type ConversationSummary,
 } from '@/lib/chat-api';
-import type { StoredChatMessage } from '@/lib/session';
+import type { StoredChatMessage } from '@/lib/chat-types';
 
 type Options = {
   sessionReady: boolean;

@@ -7,7 +7,7 @@ import {
   type FormEvent,
 } from 'react';
 import { sendChatMessageStream } from '@/lib/chat-api';
-import type { StoredChatMessage } from '@/lib/session';
+import type { StoredChatMessage } from '@/lib/chat-types';
 import { isAbortError, shouldRefreshGoogleStatus } from './utils';
 
 type Options = {

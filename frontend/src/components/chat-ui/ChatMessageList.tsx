@@ -5,7 +5,7 @@ import { ActionReceiptStrip } from '@/components/chat-ui/ActionReceiptStrip';
 import { ConfirmChipStrip } from '@/components/chat-ui/ConfirmChipStrip';
 import { ChatEmptyState } from '@/components/chat-ui/ChatEmptyState';
 import { MessageCopyButton } from '@/components/chat-ui/MessageCopyButton';
-import type { StoredChatMessage } from '@/lib/session';
+import type { StoredChatMessage } from '@/lib/chat-types';
 
 /** message list for chat ui */
 

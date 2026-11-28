@@ -1,35 +1,35 @@
 import { getApiBaseUrl } from './api-base';
 
-export const SESSION_TONE_PRESETS = ['warm', 'concise', 'casual'] as const;
+export const USER_TONE_PRESETS = ['warm', 'concise', 'casual'] as const;
 
-export type SessionTone = (typeof SESSION_TONE_PRESETS)[number];
+export type UserTone = (typeof USER_TONE_PRESETS)[number];
 
-export type SessionPrefs = {
+export type UserPrefs = {
   timeZone: string | null;
   location: string | null;
-  tone: SessionTone;
+  tone: UserTone;
   defaultMeetingMinutes: number;
 };
 
-export type SessionPrefsPatch = {
+export type UserPrefsPatch = {
   timeZone?: string;
   location?: string | null;
-  tone?: SessionTone;
+  tone?: UserTone;
   defaultMeetingMinutes?: number;
 };
 
 const cred: RequestInit = { credentials: 'include' };
 
-function isSessionTone(value: unknown): value is SessionTone {
+function isUserTone(value: unknown): value is UserTone {
   return (
     typeof value === 'string' &&
-    (SESSION_TONE_PRESETS as readonly string[]).includes(value)
+    (USER_TONE_PRESETS as readonly string[]).includes(value)
   );
 }
 
-function parsePrefs(data: unknown): SessionPrefs {
+function parsePrefs(data: unknown): UserPrefs {
   if (typeof data !== 'object' || data === null) {
-    throw new Error('Session prefs response was not an object.');
+    throw new Error('Preferences response was not an object.');
   }
 
   const raw = data as Record<string, unknown>;
@@ -41,7 +41,7 @@ function parsePrefs(data: unknown): SessionPrefs {
     typeof raw.location === 'string' && raw.location.trim()
       ? raw.location.trim()
       : null;
-  const tone = isSessionTone(raw.tone) ? raw.tone : 'warm';
+  const tone = isUserTone(raw.tone) ? raw.tone : 'warm';
   const minutesRaw = raw.defaultMeetingMinutes;
   const minutes =
     typeof minutesRaw === 'number'
@@ -61,28 +61,28 @@ function parsePrefs(data: unknown): SessionPrefs {
   };
 }
 
-export async function fetchSessionPrefs(): Promise<SessionPrefs> {
-  const url = `${getApiBaseUrl()}/session`;
+export async function fetchUserPrefs(): Promise<UserPrefs> {
+  const url = `${getApiBaseUrl()}/me/preferences`;
   const res = await fetch(url, { method: 'GET', ...cred });
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(
-      `Session prefs request failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
+      `Preferences request failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
     );
   }
   let data: unknown;
   try {
     data = JSON.parse(rawText) as unknown;
   } catch {
-    throw new Error('Session prefs response was not valid JSON.');
+    throw new Error('Preferences response was not valid JSON.');
   }
   return parsePrefs(data);
 }
 
-export async function patchSessionPrefs(
-  patch: SessionPrefsPatch,
-): Promise<SessionPrefs> {
-  const url = `${getApiBaseUrl()}/session`;
+export async function patchUserPrefs(
+  patch: UserPrefsPatch,
+): Promise<UserPrefs> {
+  const url = `${getApiBaseUrl()}/me/preferences`;
   const res = await fetch(url, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -92,14 +92,14 @@ export async function patchSessionPrefs(
   const rawText = await res.text();
   if (!res.ok) {
     throw new Error(
-      `Session prefs update failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
+      `Preferences update failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
     );
   }
   let data: unknown;
   try {
     data = JSON.parse(rawText) as unknown;
   } catch {
-    throw new Error('Session prefs update response was not valid JSON.');
+    throw new Error('Preferences update response was not valid JSON.');
   }
   return parsePrefs(data);
 }
