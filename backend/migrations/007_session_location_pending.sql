@@ -1,2 +1,2 @@
 ALTER TABLE session_preferences
-ADD COLUMN pending_action JSONB;
+ADD COLUMN IF NOT EXISTS pending_action JSONB;
