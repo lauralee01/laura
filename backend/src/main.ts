@@ -8,7 +8,10 @@ async function bootstrap() {
   app.use(cookieParser());
   // Render sits behind a proxy. Without this, every request looks like it came from the proxy,
   // and per-IP rate limits would apply to all users together.
-  app.set('trust proxy', 1);
+  // `TRUST_PROXY_HOPS` is how many proxies sit in front of the app: 1 for Render alone, 2 when the
+  // browser goes through the Vercel `/api` rewrite (Vercel is a second hop).
+  const hops = Number(process.env.TRUST_PROXY_HOPS);
+  app.set('trust proxy', Number.isInteger(hops) && hops >= 0 ? hops : 1);
 
   const raw = process.env.CORS_ORIGIN?.trim();
   const origin =
