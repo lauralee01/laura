@@ -15,7 +15,7 @@ import {
   type SessionPrefs,
   type SessionTone,
 } from './chat/session-prefs.types';
-import { getSessionId } from './common/session/session.util';
+import { getUserId } from './common/user/user-id';
 
 type SessionPatchBody = {
   timeZone?: string;
@@ -40,8 +40,8 @@ export class AppController {
   async sessionBootstrap(@Req() req: Request): Promise<
     { ok: true } & SessionPrefs
   > {
-    const sessionId = getSessionId(req);
-    const prefs = await this.sessionPreferences.getSessionPrefs(sessionId);
+    const userId = getUserId(req);
+    const prefs = await this.sessionPreferences.getSessionPrefs(userId);
     return { ok: true, ...prefs };
   }
 
@@ -50,27 +50,27 @@ export class AppController {
     @Req() req: Request,
     @Body() body: SessionPatchBody,
   ): Promise<{ ok: true } & SessionPrefs> {
-    const sessionId = getSessionId(req);
-    if (!sessionId) {
+    const userId = getUserId(req);
+    if (!userId) {
       throw new BadRequestException('Missing session');
     }
 
     if (typeof body?.timeZone === 'string' && body.timeZone.trim()) {
       await this.sessionPreferences.setTimeZone(
-        sessionId,
+        userId,
         body.timeZone.trim(),
       );
     }
 
     if (body && 'location' in body) {
       if (body.location === null || body.location === '') {
-        await this.sessionPreferences.clearLocation(sessionId);
+        await this.sessionPreferences.clearLocation(userId);
       } else if (typeof body.location === 'string') {
         const loc = body.location.trim();
         if (loc) {
-          await this.sessionPreferences.setLocation(sessionId, loc);
+          await this.sessionPreferences.setLocation(userId, loc);
         } else {
-          await this.sessionPreferences.clearLocation(sessionId);
+          await this.sessionPreferences.clearLocation(userId);
         }
       }
     }
@@ -82,7 +82,7 @@ export class AppController {
         );
       }
       await this.sessionPreferences.setTone(
-        sessionId,
+        userId,
         body.tone as SessionTone,
       );
     }
@@ -95,12 +95,12 @@ export class AppController {
         );
       }
       await this.sessionPreferences.setDefaultMeetingMinutes(
-        sessionId,
+        userId,
         minutes,
       );
     }
 
-    const prefs = await this.sessionPreferences.getSessionPrefs(sessionId);
+    const prefs = await this.sessionPreferences.getSessionPrefs(userId);
     return { ok: true, ...prefs };
   }
 }

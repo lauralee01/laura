@@ -4,7 +4,7 @@ import { GoogleOAuthFlowService } from './google-oauth-flow.service';
 import { GoogleOAuthPersistenceService } from './google-oauth-persistence.service';
 import type { OAuth2Client } from 'google-auth-library';
 import type { GoogleCredentials } from './google-oauth.types';
-import { sessionFingerprint as fingerprintSession } from './google-oauth.utils';
+import { userFingerprint as fingerprintUser } from './google-oauth.utils';
 
 export type { GoogleCredentials } from './google-oauth.types';
 
@@ -20,38 +20,38 @@ export class GoogleOAuthService {
     private readonly flow: GoogleOAuthFlowService,
   ) { }
 
-  async getCredentialsForSession(
-    sessionId: string,
+  async getCredentialsForUser(
+    userId: string,
   ): Promise<GoogleCredentials | null> {
-    return this.persistence.loadCredentials(sessionId);
+    return this.persistence.loadCredentials(userId);
   }
 
-  async isConnected(sessionId: string): Promise<boolean> {
-    const sid = sessionId.trim();
-    if (!sid) return false;
-    const tokens = await this.getCredentialsForSession(sid);
+  async isConnected(userId: string): Promise<boolean> {
+    const uid = userId.trim();
+    if (!uid) return false;
+    const tokens = await this.getCredentialsForUser(uid);
 
     return tokens !== null;
   }
 
-  async getOAuth2ClientForSession(sessionId: string): Promise<OAuth2Client> {
-    return this.credentials.getOAuth2ClientForSession(sessionId);
+  async getOAuth2ClientForUser(userId: string): Promise<OAuth2Client> {
+    return this.credentials.getOAuth2ClientForUser(userId);
   }
 
-  async createAuthorizationUrl(sessionId: string): Promise<string> {
-    return this.flow.createAuthorizationUrl(sessionId);
+  async createAuthorizationUrl(userId: string): Promise<string> {
+    return this.flow.createAuthorizationUrl(userId);
   }
 
   async handleCallback(
     code: string | undefined,
     state: string | undefined,
     oauthError: string | undefined,
-  ): Promise<{ sessionId: string }> {
+  ): Promise<{ userId: string }> {
     return this.flow.handleCallback(code, state, oauthError);
   }
 
-  /** Stable fingerprint of session id for logs */
-  sessionFingerprint(sessionId: string): string {
-    return fingerprintSession(sessionId);
+  /** Stable fingerprint of the user id for logs */
+  userFingerprint(userId: string): string {
+    return fingerprintUser(userId);
   }
 }

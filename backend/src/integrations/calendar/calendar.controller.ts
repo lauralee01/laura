@@ -1,14 +1,14 @@
 import { Body, Controller, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { getSessionId } from '../../common/session/session.util';
+import { getUserId } from '../../common/user/user-id';
 import { CalendarService } from './calendar.service';
 import type {
   CreateCalendarEventInput,
   ListCalendarEventsInput,
 } from './calendar.types';
 
-type CreateCalendarEventBody = Omit<CreateCalendarEventInput, 'sessionId'>;
-type ListCalendarEventsBody = Omit<ListCalendarEventsInput, 'sessionId'>;
+type CreateCalendarEventBody = Omit<CreateCalendarEventInput, 'userId'>;
+type ListCalendarEventsBody = Omit<ListCalendarEventsInput, 'userId'>;
 
 @Controller('tools/calendar')
 export class CalendarController {
@@ -16,13 +16,13 @@ export class CalendarController {
 
   @Post('create')
   async create(@Req() req: Request, @Body() body: CreateCalendarEventBody) {
-    const sessionId = getSessionId(req);
-    return this.calendarService.createEvent({ ...body, sessionId });
+    const userId = getUserId(req);
+    return this.calendarService.createEvent({ ...body, userId });
   }
 
   @Post('list')
   async list(@Req() req: Request, @Body() body: ListCalendarEventsBody) {
-    const sessionId = getSessionId(req);
-    return this.calendarService.listEvents({ ...body, sessionId });
+    const userId = getUserId(req);
+    return this.calendarService.listEvents({ ...body, userId });
   }
 }

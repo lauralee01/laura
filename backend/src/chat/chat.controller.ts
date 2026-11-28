@@ -13,7 +13,7 @@ import {
   Res,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { getSessionId } from '../common/session/session.util';
+import { getUserId } from '../common/user/user-id';
 import { ChatService } from './chat.service';
 import { ChatHistoryService } from './chat-history.service';
 import { AccountabilityNudgeService } from './accountability-nudge.service';
@@ -110,8 +110,8 @@ export class ChatController {
   ): Promise<{
     suggestion: { memoryId: number; label: string; prompt: string } | null;
   }> {
-    const sessionId = getSessionId(req);
-    const suggestion = await this.accountabilityNudge.getSuggestion(sessionId);
+    const userId = getUserId(req);
+    const suggestion = await this.accountabilityNudge.getSuggestion(userId);
     return { suggestion };
   }
 
@@ -120,10 +120,10 @@ export class ChatController {
     @Req() req: Request,
     @Query('conversationId') conversationIdRaw?: string,
   ): Promise<ChatHistoryResponse> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const conversationId = (conversationIdRaw ?? '').trim();
     const history = await this.chatHistoryService.getConversationHistory(
-      sessionId,
+      userId,
       conversationId || undefined,
     );
     if (!history) {
@@ -141,8 +141,8 @@ export class ChatController {
 
   @Get('conversations')
   async conversations(@Req() req: Request): Promise<ConversationListResponse> {
-    const sessionId = getSessionId(req);
-    const rows = await this.chatHistoryService.listConversations(sessionId);
+    const userId = getUserId(req);
+    const rows = await this.chatHistoryService.listConversations(userId);
     return {
       conversations: rows.map((r) => ({
         id: r.id,
@@ -154,8 +154,8 @@ export class ChatController {
 
   @Post('conversations')
   async createConversation(@Req() req: Request): Promise<CreateConversationResponse> {
-    const sessionId = getSessionId(req);
-    const id = await this.chatHistoryService.createEmptyConversation(sessionId);
+    const userId = getUserId(req);
+    const id = await this.chatHistoryService.createEmptyConversation(userId);
     if (!id) {
       throw new BadRequestException('Could not create conversation');
     }
@@ -168,14 +168,14 @@ export class ChatController {
     @Param('conversationId') conversationIdRaw: string,
     @Body() body: PatchConversationBody,
   ): Promise<{ ok: true }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const conversationId = (conversationIdRaw ?? '').trim();
     if (!conversationId) {
       throw new BadRequestException('conversationId is required');
     }
     const title = typeof body?.title === 'string' ? body.title : '';
     const ok = await this.chatHistoryService.updateConversationTitle(
-      sessionId,
+      userId,
       conversationId,
       title,
     );
@@ -190,13 +190,13 @@ export class ChatController {
     @Req() req: Request,
     @Param('conversationId') conversationIdRaw: string,
   ): Promise<{ ok: true }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const conversationId = (conversationIdRaw ?? '').trim();
     if (!conversationId) {
       throw new BadRequestException('conversationId is required');
     }
     const ok = await this.chatHistoryService.deleteConversation(
-      sessionId,
+      userId,
       conversationId,
     );
     if (!ok) {
@@ -224,7 +224,7 @@ export class ChatController {
     res.flushHeaders?.();
     res.write(`data: ${JSON.stringify({ started: true })}\n\n`);
 
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const conversationId = (body?.conversationId ?? '').trim();
     const history = normalizeHistory(body?.history);
 
@@ -243,7 +243,7 @@ export class ChatController {
 
     try {
       const result = await this.chatService.replyTo(
-        sessionId,
+        userId,
         message,
         history,
         conversationId,
@@ -307,11 +307,11 @@ export class ChatController {
       return { reply: 'Please send a message.' };
     }
 
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const conversationId = (body?.conversationId ?? '').trim();
     const history = normalizeHistory(body?.history);
     return this.chatService.replyTo(
-      sessionId,
+      userId,
       message,
       history,
       conversationId,

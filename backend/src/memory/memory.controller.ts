@@ -11,7 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { getSessionId } from '../common/session/session.util';
+import { getUserId } from '../common/user/user-id';
 import { MemoryService } from './memory.service';
 
 type MemoryWriteRequest = {
@@ -54,22 +54,22 @@ type MemoryPatchBody = {
 export class MemoryController {
   constructor(private readonly memoryService: MemoryService) {}
 
-  /** Session-scoped list for the memory browser UI. */
+  /** User-scoped list for the memory browser UI. */
   @Get()
   async list(@Req() req: Request): Promise<MemoryListResponse> {
-    const sessionId = getSessionId(req);
-    const memories = await this.memoryService.listMemories(sessionId);
+    const userId = getUserId(req);
+    const memories = await this.memoryService.listMemories(userId);
     return { memories };
   }
 
-  /** Session-scoped edit (re-embeds content). */
+  /** User-scoped edit (re-embeds content). */
   @Patch(':id')
   async update(
     @Req() req: Request,
     @Param('id') idParam: string,
     @Body() body: MemoryPatchBody,
   ): Promise<{ memory: { id: number; content: string; createdAt: string } }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const id = Number(idParam);
     if (!Number.isFinite(id) || id <= 0) {
       throw new BadRequestException('Invalid memory id');
@@ -82,7 +82,7 @@ export class MemoryController {
 
     try {
       const memory = await this.memoryService.updateMemory(
-        sessionId,
+        userId,
         id,
         content,
       );
@@ -102,19 +102,19 @@ export class MemoryController {
     }
   }
 
-  /** Session-scoped delete. */
+  /** User-scoped delete. */
   @Delete(':id')
   async remove(
     @Req() req: Request,
     @Param('id') idParam: string,
   ): Promise<{ ok: true }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const id = Number(idParam);
     if (!Number.isFinite(id) || id <= 0) {
       throw new BadRequestException('Invalid memory id');
     }
 
-    const deleted = await this.memoryService.deleteMemory(sessionId, id);
+    const deleted = await this.memoryService.deleteMemory(userId, id);
     if (!deleted) {
       throw new NotFoundException('Memory not found');
     }

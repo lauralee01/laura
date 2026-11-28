@@ -18,7 +18,7 @@ export class CalendarTimezoneService {
    * and ask the user (instead of hard-failing).
    */
   async resolveTimeZone(
-    sessionId: string,
+    userId: string,
     envelope?: IntentEnvelope,
   ): Promise<string | null> {
     const requestTimeZone = getSlotTimeZone(envelope)?.trim();
@@ -28,7 +28,7 @@ export class CalendarTimezoneService {
     }
 
     const storedTimeZone =
-      await this.sessionPreferences.getTimeZone(sessionId);
+      await this.sessionPreferences.getTimeZone(userId);
 
     if (!storedTimeZone?.trim()) {
       return null;

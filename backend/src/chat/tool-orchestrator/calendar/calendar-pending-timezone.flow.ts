@@ -25,7 +25,7 @@ export class CalendarPendingTimezoneFlow {
   ) { }
 
   async handle(
-    sessionId: string,
+    userId: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput | null> {
     const tzCandidate = getSlotTimeZone(envelope);
@@ -34,23 +34,23 @@ export class CalendarPendingTimezoneFlow {
     }
 
     try {
-      await this.sessionPreferences.setTimeZone(sessionId, tzCandidate);
+      await this.sessionPreferences.setTimeZone(userId, tzCandidate);
     } catch (e: unknown) {
       return formatToolFailureMessage('set timezone', e);
     }
 
     const pending =
       await this.pendingRequestService.getPending<PendingCalendarCreatePayload>(
-        sessionId,
+        userId,
         'calendar_create',
       );
     if (pending) {
       await this.pendingRequestService.clearPending(
-        sessionId,
+        userId,
         'calendar_create',
       );
       return this.calendarCreateHandler.completeCreateAfterTimezone(
-        sessionId,
+        userId,
         tzCandidate,
         pending.payload.message,
       );
@@ -58,16 +58,16 @@ export class CalendarPendingTimezoneFlow {
 
     const pendingList =
       await this.pendingRequestService.getPending<PendingCalendarListPayload>(
-        sessionId,
+        userId,
         'calendar_list',
       );
     if (pendingList) {
       await this.pendingRequestService.clearPending(
-        sessionId,
+        userId,
         'calendar_list',
       );
       return this.calendarListHandler.completeListAfterTimezone(
-        sessionId,
+        userId,
         tzCandidate,
         pendingList.payload,
       );
@@ -75,18 +75,18 @@ export class CalendarPendingTimezoneFlow {
 
     const pendingMutTz =
       await this.pendingRequestService.getPending<PendingCalendarMutateTzPayload>(
-        sessionId,
+        userId,
         'calendar_mutate_tz',
       );
 
     if (pendingMutTz) {
       await this.pendingRequestService.clearPending(
-        sessionId,
+        userId,
         'calendar_mutate_tz',
       );
 
       return this.calendarMutationHandler.runCalendarMutation({
-        sessionId,
+        userId,
         userMessage: pendingMutTz.payload.message,
         timeZone: tzCandidate,
         envelope,

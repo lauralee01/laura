@@ -26,7 +26,7 @@ export type EmailDraftFlowDeps = EmailDraftCreateDeps & {
 
 export async function startEmailDraft(
   deps: EmailDraftFlowDeps,
-  sessionId: string,
+  userId: string,
   message: string,
   envelope?: IntentEnvelope,
   conversationId?: string,
@@ -98,13 +98,13 @@ export async function startEmailDraft(
 
   if (!recipients.length && recipientName && context?.trim()) {
     const known = await deps.sessionPreferences.findEmailContact(
-      sessionId,
+      userId,
       conversationId,
       recipientName,
     );
     if (known) {
       await deps.pendingRequestService.setPending<PendingEmailDraftPayload>(
-        sessionId,
+        userId,
         {
           actionType: 'email_draft',
           originalMessage: message,
@@ -129,7 +129,7 @@ export async function startEmailDraft(
 
   if (!recipients.length || !context?.trim()) {
     await deps.pendingRequestService.setPending<PendingEmailDraftPayload>(
-      sessionId,
+      userId,
       {
         actionType: 'email_draft',
         originalMessage: message,
@@ -156,7 +156,7 @@ export async function startEmailDraft(
 
   return createGmailDraft(
     deps,
-    sessionId,
+    userId,
     message,
     {
       recipients,
@@ -171,7 +171,7 @@ export async function startEmailDraft(
 
 export async function continuePendingEmailDraft(
   deps: EmailDraftFlowDeps,
-  sessionId: string,
+  userId: string,
   message: string,
   pendingDraft: PendingRequest<PendingEmailDraftPayload>,
   envelope?: IntentEnvelope,
@@ -185,7 +185,7 @@ export async function continuePendingEmailDraft(
   if (awaitingRecipientConfirm) {
     return continueRecipientConfirm(
       deps,
-      sessionId,
+      userId,
       message,
       pendingDraft,
       envelope,
@@ -215,7 +215,7 @@ export async function continuePendingEmailDraft(
 
   if (!recipients.length) {
     await deps.pendingRequestService.setPending<PendingEmailDraftPayload>(
-      sessionId,
+      userId,
       {
         actionType: 'email_draft',
         originalMessage: pendingDraft.originalMessage,
@@ -233,7 +233,7 @@ export async function continuePendingEmailDraft(
 
   if (!context?.trim()) {
     await deps.pendingRequestService.setPending<PendingEmailDraftPayload>(
-      sessionId,
+      userId,
       {
         actionType: 'email_draft',
         originalMessage: pendingDraft.originalMessage,
@@ -249,11 +249,11 @@ export async function continuePendingEmailDraft(
     return 'Got it. What should the email say?';
   }
 
-  await deps.pendingRequestService.clearPending(sessionId, 'email_draft');
+  await deps.pendingRequestService.clearPending(userId, 'email_draft');
 
   return createGmailDraft(
     deps,
-    sessionId,
+    userId,
     pendingDraft.originalMessage,
     {
       recipients,
@@ -268,7 +268,7 @@ export async function continuePendingEmailDraft(
 
 async function continueRecipientConfirm(
   deps: EmailDraftFlowDeps,
-  sessionId: string,
+  userId: string,
   message: string,
   pendingDraft: PendingRequest<PendingEmailDraftPayload>,
   envelope: IntentEnvelope | undefined,
@@ -282,7 +282,7 @@ async function continueRecipientConfirm(
 
   if (wantsDifferent) {
     await deps.pendingRequestService.setPending<PendingEmailDraftPayload>(
-      sessionId,
+      userId,
       {
         actionType: 'email_draft',
         originalMessage: pendingDraft.originalMessage,
@@ -300,10 +300,10 @@ async function continueRecipientConfirm(
   }
 
   if (emailFromMessage) {
-    await deps.pendingRequestService.clearPending(sessionId, 'email_draft');
+    await deps.pendingRequestService.clearPending(userId, 'email_draft');
     return createGmailDraft(
       deps,
-      sessionId,
+      userId,
       pendingDraft.originalMessage,
       {
         recipients: [emailFromMessage],
@@ -325,10 +325,10 @@ async function continueRecipientConfirm(
     pendingDraft.payload.recipients?.length &&
     pendingDraft.payload.context?.trim()
   ) {
-    await deps.pendingRequestService.clearPending(sessionId, 'email_draft');
+    await deps.pendingRequestService.clearPending(userId, 'email_draft');
     return createGmailDraft(
       deps,
-      sessionId,
+      userId,
       pendingDraft.originalMessage,
       {
         recipients: pendingDraft.payload.recipients,

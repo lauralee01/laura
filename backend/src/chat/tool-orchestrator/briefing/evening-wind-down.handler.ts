@@ -19,7 +19,7 @@ export class EveningWindDownHandler {
   ) {}
 
   async handleEveningWindDown(
-    sessionId: string,
+    userId: string,
     sessionTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
@@ -29,7 +29,7 @@ export class EveningWindDownHandler {
 
     const tomorrowCalendar = await loadCalendarDaySection({
       calendarListHandler: this.calendarListHandler,
-      sessionId,
+      userId,
       dayOffset: 1,
       googleConnected,
     });
@@ -57,7 +57,7 @@ export class EveningWindDownHandler {
     if (location) {
       const weatherText = await loadWeatherSection({
         webSearchTools: this.webSearchTools,
-        sessionId,
+        userId,
         location,
         sessionTz,
         query: 'weather tonight and tomorrow',

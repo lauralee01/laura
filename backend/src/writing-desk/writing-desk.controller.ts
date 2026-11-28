@@ -11,7 +11,7 @@ import {
   Req,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { getSessionId } from '../common/session/session.util';
+import { getUserId } from '../common/user/user-id';
 import { WritingDeskService } from './writing-desk.service';
 import type { WritingDraft, WritingDraftSummary } from './writing-desk.types';
 
@@ -35,8 +35,8 @@ export class WritingDeskController {
   async list(
     @Req() req: Request,
   ): Promise<{ drafts: WritingDraftSummary[] }> {
-    const sessionId = getSessionId(req);
-    const drafts = await this.writingDesk.listDrafts(sessionId);
+    const userId = getUserId(req);
+    const drafts = await this.writingDesk.listDrafts(userId);
     return { drafts };
   }
 
@@ -45,12 +45,12 @@ export class WritingDeskController {
     @Req() req: Request,
     @Param('id') idParam: string,
   ): Promise<{ draft: WritingDraft }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const id = Number(idParam);
     if (!Number.isFinite(id) || id <= 0) {
       throw new BadRequestException('Invalid draft id');
     }
-    const draft = await this.writingDesk.getDraft(sessionId, id);
+    const draft = await this.writingDesk.getDraft(userId, id);
     if (!draft) {
       throw new NotFoundException('Draft not found');
     }
@@ -62,7 +62,7 @@ export class WritingDeskController {
     @Req() req: Request,
     @Body() body: CreateBody,
   ): Promise<{ draft: WritingDraft }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const title = typeof body?.title === 'string' ? body.title : 'Untitled draft';
     const text = typeof body?.body === 'string' ? body.body : '';
     if (!text.trim()) {
@@ -70,7 +70,7 @@ export class WritingDeskController {
     }
 
     try {
-      const draft = await this.writingDesk.createDraft(sessionId, {
+      const draft = await this.writingDesk.createDraft(userId, {
         title,
         body: text,
         tone: body?.tone,
@@ -91,14 +91,14 @@ export class WritingDeskController {
     @Param('id') idParam: string,
     @Body() body: PatchBody,
   ): Promise<{ draft: WritingDraft }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const id = Number(idParam);
     if (!Number.isFinite(id) || id <= 0) {
       throw new BadRequestException('Invalid draft id');
     }
 
     try {
-      const draft = await this.writingDesk.updateDraft(sessionId, id, {
+      const draft = await this.writingDesk.updateDraft(userId, id, {
         title: typeof body?.title === 'string' ? body.title : undefined,
         body: typeof body?.body === 'string' ? body.body : undefined,
         tone: Object.prototype.hasOwnProperty.call(body ?? {}, 'tone')
@@ -126,12 +126,12 @@ export class WritingDeskController {
     @Req() req: Request,
     @Param('id') idParam: string,
   ): Promise<{ ok: true }> {
-    const sessionId = getSessionId(req);
+    const userId = getUserId(req);
     const id = Number(idParam);
     if (!Number.isFinite(id) || id <= 0) {
       throw new BadRequestException('Invalid draft id');
     }
-    const ok = await this.writingDesk.deleteDraft(sessionId, id);
+    const ok = await this.writingDesk.deleteDraft(userId, id);
     if (!ok) {
       throw new NotFoundException('Draft not found');
     }

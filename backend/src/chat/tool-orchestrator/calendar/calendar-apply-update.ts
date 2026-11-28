@@ -7,7 +7,7 @@ import { mergeTimeOnlyUpdateOntoEventDay } from './calendar-update-merge';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 
 export type ApplyCalendarUpdateInput = {
-  sessionId: string;
+  userId: string;
   calendarService: CalendarService;
   calendarId: string;
   eventId: string;
@@ -86,7 +86,7 @@ export async function applyCalendarUpdate(
 
   try {
     const updated = await input.calendarService.updateEvent({
-      sessionId: input.sessionId,
+      userId: input.userId,
       calendarId: input.calendarId,
       eventId: input.eventId,
       timeZone: input.timeZone,

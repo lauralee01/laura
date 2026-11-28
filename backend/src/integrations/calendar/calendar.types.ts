@@ -1,5 +1,5 @@
 export type CreateCalendarEventInput = {
-  sessionId?: string;
+  userId?: string;
   timeZone: string; // IANA timezone (e.g. America/Chicago)
   title: string;
   start: string; // LOCAL ISO datetime without timezone offset (e.g. 2026-03-26T12:00:00)
@@ -18,7 +18,7 @@ export type CreateCalendarEventOutput = {
 };
 
 export type ListCalendarEventsInput = {
-  sessionId?: string;
+  userId?: string;
   timeZone: string; // IANA timezone (e.g. America/Chicago)
   start: string; // LOCAL ISO datetime without timezone offset; inclusive
   end: string; // LOCAL ISO datetime without timezone offset; exclusive
@@ -40,7 +40,7 @@ export type ListCalendarEventSummary = {
 };
 
 export type UpdateCalendarEventInput = {
-  sessionId?: string;
+  userId?: string;
   calendarId: string;
   eventId: string;
   timeZone: string;

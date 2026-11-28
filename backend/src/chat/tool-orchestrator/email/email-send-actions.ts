@@ -22,11 +22,11 @@ export type EmailSendActionDeps = {
 
 export async function cancelPendingSendKeepDraft(
   deps: EmailSendActionDeps,
-  sessionId: string,
+  userId: string,
   pendingSend: PendingRequest<PendingEmailSendPayload>,
 ): Promise<ToolReplyInput> {
-  await rememberDraft(deps, sessionId, pendingSend.payload);
-  await deps.pendingRequestService.clearPending(sessionId, 'email_send');
+  await rememberDraft(deps, userId, pendingSend.payload);
+  await deps.pendingRequestService.clearPending(userId, 'email_send');
   return (
     'No problem — I won’t send it. The draft is still saved in Gmail if you want to review it later. ' +
     'Say “delete the draft” if you want me to remove it from Gmail.'
@@ -35,16 +35,16 @@ export async function cancelPendingSendKeepDraft(
 
 export async function deleteRememberedDraft(
   deps: EmailSendActionDeps,
-  sessionId: string,
+  userId: string,
 ): Promise<ToolReplyInput> {
   const pendingSend =
     await deps.pendingRequestService.getPending<PendingEmailSendPayload>(
-      sessionId,
+      userId,
       'email_send',
     );
   const remembered =
     pendingSend?.payload ??
-    (await deps.sessionPreferences.getLastEmailDraft(sessionId));
+    (await deps.sessionPreferences.getLastEmailDraft(userId));
 
   if (!remembered?.draftId) {
     return (
@@ -54,9 +54,9 @@ export async function deleteRememberedDraft(
   }
 
   try {
-    await deps.emailService.deleteDraft(sessionId, remembered.draftId);
-    await deps.pendingRequestService.clearPending(sessionId, 'email_send');
-    await deps.sessionPreferences.clearLastEmailDraft(sessionId);
+    await deps.emailService.deleteDraft(userId, remembered.draftId);
+    await deps.pendingRequestService.clearPending(userId, 'email_send');
+    await deps.sessionPreferences.clearLastEmailDraft(userId);
 
     const to = remembered.recipients.join(', ');
     const subject = remembered.subject;
@@ -81,17 +81,17 @@ export async function deleteRememberedDraft(
 
 export async function sendPendingEmailDraftNow(
   deps: EmailSendActionDeps,
-  sessionId: string,
+  userId: string,
   pendingSend: PendingRequest<PendingEmailSendPayload>,
 ): Promise<ToolReplyInput> {
   try {
     await deps.emailService.sendDraft(
-      sessionId,
+      userId,
       pendingSend.payload.draftId,
     );
 
-    await deps.pendingRequestService.clearPending(sessionId, 'email_send');
-    await deps.sessionPreferences.clearLastEmailDraft(sessionId);
+    await deps.pendingRequestService.clearPending(userId, 'email_send');
+    await deps.sessionPreferences.clearLastEmailDraft(userId);
 
     const to = pendingSend.payload.recipients.join(', ');
     const subject = pendingSend.payload.subject;
@@ -112,13 +112,13 @@ export async function sendPendingEmailDraftNow(
 
 export async function revisePendingEmailDraftNow(
   deps: EmailSendActionDeps,
-  sessionId: string,
+  userId: string,
   pendingSend: PendingRequest<PendingEmailSendPayload>,
   message: string,
 ): Promise<ToolReplyInput> {
   try {
     const revised = await deps.emailService.reviseDraftEmail({
-      sessionId,
+      userId,
       draftId: pendingSend.payload.draftId,
       recipients: pendingSend.payload.recipients,
       currentSubject: pendingSend.payload.subject,
@@ -126,7 +126,7 @@ export async function revisePendingEmailDraftNow(
       revisionInstruction: message,
     });
 
-    await rememberDraft(deps, sessionId, {
+    await rememberDraft(deps, userId, {
       draftId: revised.draftId,
       recipients: revised.recipients,
       subject: revised.subject,
@@ -134,7 +134,7 @@ export async function revisePendingEmailDraftNow(
     });
 
     await deps.pendingRequestService.setPending<PendingEmailSendPayload>(
-      sessionId,
+      userId,
       {
         actionType: 'email_send',
         originalMessage: pendingSend.originalMessage,

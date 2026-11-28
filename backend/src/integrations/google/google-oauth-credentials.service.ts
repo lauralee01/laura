@@ -10,7 +10,7 @@ import { GoogleOAuthConfigService } from './google-oauth-config.service';
 import { GoogleOAuthPersistenceService } from './google-oauth-persistence.service';
 import { exchangeRefreshTokenForAccess } from './google-oauth-token-http';
 import type { GoogleCredentials } from './google-oauth.types';
-import { sessionFingerprint as fingerprintSession } from './google-oauth.utils';
+import { userFingerprint as fingerprintUser } from './google-oauth.utils';
 
 /**
  * Loads stored tokens, refreshes access tokens when needed, and builds {@link OAuth2Client}
@@ -25,22 +25,22 @@ export class GoogleOAuthCredentialsService {
     private readonly persistence: GoogleOAuthPersistenceService,
   ) { }
 
-  async getOAuth2ClientForSession(sessionId: string): Promise<OAuth2Client> {
+  async getOAuth2ClientForUser(userId: string): Promise<OAuth2Client> {
     this.config.assertConfigured();
 
-    const sid = sessionId.trim();
-    if (!sid) {
-      throw new BadRequestException('sessionId is required');
+    const uid = userId.trim();
+    if (!uid) {
+      throw new BadRequestException('userId is required');
     }
 
-    let creds = await this.persistence.loadCredentials(sid);
+    let creds = await this.persistence.loadCredentials(uid);
     if (!creds) {
       throw new BadRequestException(
         'Google is not connected for this session. Use “Connect Google” in the app, then try again.',
       );
     }
 
-    creds = await this.ensureFreshAccessToken(sid, creds);
+    creds = await this.ensureFreshAccessToken(uid, creds);
 
     const { clientId, clientSecret, redirectUri } = this.config.getClientSecrets();
     const client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
@@ -60,7 +60,7 @@ export class GoogleOAuthCredentialsService {
   }
 
   private async ensureFreshAccessToken(
-    sessionId: string,
+    userId: string,
     creds: GoogleCredentials,
   ): Promise<GoogleCredentials> {
     if (!this.shouldRefreshAccessToken(creds.expiresAt)) {
@@ -73,7 +73,7 @@ export class GoogleOAuthCredentialsService {
     }
 
     this.logger.log(
-      `[OAuth] refreshing access token session=${fingerprintSession(sessionId)}`,
+      `[OAuth] refreshing access token user=${fingerprintUser(userId)}`,
     );
 
     const { clientId, clientSecret } = this.config.getClientSecrets();
@@ -95,7 +95,7 @@ export class GoogleOAuthCredentialsService {
         normalizedMessage.includes('expired or revoked') ||
         normalizedMessage.includes('token has been expired')
       ) {
-        await this.persistence.deleteCredentials(sessionId);
+        await this.persistence.deleteCredentials(userId);
 
         throw new BadRequestException(
           'Your Google connection expired. Please connect Google again.',
@@ -104,9 +104,9 @@ export class GoogleOAuthCredentialsService {
 
       throw err;
     }
-    await this.persistence.upsertTokens(sessionId, tokens);
+    await this.persistence.upsertTokens(userId, tokens);
 
-    const next = await this.persistence.loadCredentials(sessionId);
+    const next = await this.persistence.loadCredentials(userId);
     if (!next) {
       throw new InternalServerErrorException(
         'Could not reload credentials after refresh',

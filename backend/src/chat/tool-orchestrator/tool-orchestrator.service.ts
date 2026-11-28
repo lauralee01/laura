@@ -42,13 +42,13 @@ export class ToolOrchestratorService {
   ) { }
 
   handleMorningBriefingIntent(
-    sessionId: string,
+    userId: string,
     sessionTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
   ): Promise<string> {
     return this.morningBriefingHandler.handleMorningBriefing(
-      sessionId,
+      userId,
       sessionTz,
       storedLocation,
       googleConnected,
@@ -56,13 +56,13 @@ export class ToolOrchestratorService {
   }
 
   handleEveningWindDownIntent(
-    sessionId: string,
+    userId: string,
     sessionTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
   ): Promise<string> {
     return this.eveningWindDownHandler.handleEveningWindDown(
-      sessionId,
+      userId,
       sessionTz,
       storedLocation,
       googleConnected,
@@ -70,66 +70,66 @@ export class ToolOrchestratorService {
   }
 
   handleWeeklyReviewIntent(
-    sessionId: string,
+    userId: string,
     sessionTz: string | null,
   ): Promise<string> {
-    return this.weeklyReviewHandler.handleWeeklyReview(sessionId, sessionTz);
+    return this.weeklyReviewHandler.handleWeeklyReview(userId, sessionTz);
   }
 
   handleWritingDeskSaveIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
-    return this.writingDeskTools.handleSave(sessionId, message, envelope);
+    return this.writingDeskTools.handleSave(userId, message, envelope);
   }
 
-  handleWritingDeskListIntent(sessionId: string): Promise<ToolReplyInput> {
-    return this.writingDeskTools.handleList(sessionId);
+  handleWritingDeskListIntent(userId: string): Promise<ToolReplyInput> {
+    return this.writingDeskTools.handleList(userId);
   }
 
   handleCalendarListIntent(
-    sessionId: string,
+    userId: string,
     envelope?: IntentEnvelope,
   ): Promise<string> {
     return this.calendarListHandler.handleCalendarListIntent(
-      sessionId,
+      userId,
       envelope,
     );
   }
 
   handleCalendarCreateIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     return this.calendarCreateHandler.handleCalendarCreateIntent(
-      sessionId,
+      userId,
       message,
       envelope,
     );
   }
 
   handleCalendarMutationIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     return this.calendarMutationHandler.handleCalendarMutationIntent(
-      sessionId,
+      userId,
       message,
       envelope,
     );
   }
 
   handleEmailDraftIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
     conversationId?: string,
   ): Promise<ToolReplyInput> {
     return this.emailTools.handleEmailDraftIntent(
-      sessionId,
+      userId,
       message,
       envelope,
       conversationId,
@@ -137,25 +137,25 @@ export class ToolOrchestratorService {
   }
 
   handlePendingEmailSendTurn(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput | null> {
     return this.emailTools.handlePendingEmailSendTurn(
-      sessionId,
+      userId,
       message,
       envelope,
     );
   }
 
   handleEmailDraftFollowUp(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope: IntentEnvelope,
     conversationId?: string,
   ): Promise<ToolReplyInput> {
     return this.emailTools.handleEmailDraftFollowUp(
-      sessionId,
+      userId,
       message,
       envelope,
       conversationId,
@@ -163,14 +163,14 @@ export class ToolOrchestratorService {
   }
 
   handleWebSearchIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
     onChunk?: (chunk: string) => void,
     sessionContext?: WebSearchSessionContext,
   ): Promise<WebSearchToolResult> {
     return this.webSearchTools.handleWebSearchIntent(
-      sessionId,
+      userId,
       message,
       envelope,
       onChunk,
@@ -179,13 +179,13 @@ export class ToolOrchestratorService {
   }
 
   tryLlmRoutedEmail(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope: IntentEnvelope,
     conversationId?: string,
   ): Promise<ToolReplyInput | null> {
     return this.emailTools.tryLlmRoutedEmail(
-      sessionId,
+      userId,
       message,
       envelope,
       conversationId,
@@ -193,10 +193,10 @@ export class ToolOrchestratorService {
   }
 
   tryHandle(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput | null> {
-    return this.pendingFlow.tryHandle(sessionId, message, envelope);
+    return this.pendingFlow.tryHandle(userId, message, envelope);
   }
 }

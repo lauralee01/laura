@@ -1,9 +1,9 @@
 import { Body, Controller, Post, Req } from '@nestjs/common';
 import type { Request } from 'express';
-import { getSessionId } from '../../common/session/session.util';
+import { getUserId } from '../../common/user/user-id';
 import { EmailService, type DraftEmailInput } from './email.service';
 
-type DraftEmailBody = Omit<DraftEmailInput, 'sessionId'>;
+type DraftEmailBody = Omit<DraftEmailInput, 'userId'>;
 
 @Controller('tools/email')
 export class EmailController {
@@ -11,7 +11,7 @@ export class EmailController {
 
   @Post('draft')
   async draft(@Req() req: Request, @Body() body: DraftEmailBody) {
-    const sessionId = getSessionId(req);
-    return this.emailService.draftEmail({ ...body, sessionId });
+    const userId = getUserId(req);
+    return this.emailService.draftEmail({ ...body, userId });
   }
 }

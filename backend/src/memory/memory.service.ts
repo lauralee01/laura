@@ -105,8 +105,8 @@ export class MemoryService implements OnModuleDestroy {
   }
 
   async listMemories(userId: string): Promise<MemoryListItem[]> {
-    const sid = userId.trim();
-    if (!sid) {
+    const uid = userId.trim();
+    if (!uid) {
       return [];
     }
 
@@ -121,7 +121,7 @@ export class MemoryService implements OnModuleDestroy {
       WHERE user_id = $1
       ORDER BY created_at DESC, id DESC;
       `,
-      [sid],
+      [uid],
     );
 
     return res.rows.map((r) => ({
@@ -136,9 +136,9 @@ export class MemoryService implements OnModuleDestroy {
     id: number,
     content: string,
   ): Promise<MemoryListItem | null> {
-    const sid = userId.trim();
+    const uid = userId.trim();
     const trimmed = content.trim();
-    if (!sid || !Number.isFinite(id) || id <= 0) {
+    if (!uid || !Number.isFinite(id) || id <= 0) {
       return null;
     }
     if (!trimmed) {
@@ -162,7 +162,7 @@ export class MemoryService implements OnModuleDestroy {
       WHERE id = $1 AND user_id = $2
       RETURNING id, content, created_at;
       `,
-      [id, sid, trimmed, embeddingVectorLiteral],
+      [id, uid, trimmed, embeddingVectorLiteral],
     );
 
     const row = res.rows[0];
@@ -178,8 +178,8 @@ export class MemoryService implements OnModuleDestroy {
   }
 
   async deleteMemory(userId: string, id: number): Promise<boolean> {
-    const sid = userId.trim();
-    if (!sid || !Number.isFinite(id) || id <= 0) {
+    const uid = userId.trim();
+    if (!uid || !Number.isFinite(id) || id <= 0) {
       return false;
     }
 
@@ -188,7 +188,7 @@ export class MemoryService implements OnModuleDestroy {
       DELETE FROM memories
       WHERE id = $1 AND user_id = $2;
       `,
-      [id, sid],
+      [id, uid],
     );
 
     return (res.rowCount ?? 0) > 0;

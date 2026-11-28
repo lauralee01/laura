@@ -67,7 +67,7 @@ export class ChatService {
   ) { }
 
   async replyTo(
-    sessionId: string,
+    userId: string,
     message: string,
     history?: LlmChatTurn[],
     conversationId?: string,
@@ -103,9 +103,9 @@ export class ChatService {
      */
     const bootstrapStart = performance.now();
     const [dbConversationId, sessionBootstrap] = await Promise.all([
-      this.chatHistoryService.ensureConversation(sessionId, conversationId),
-      sessionId
-        ? this.sessionPreferences.getChatBootstrap(sessionId)
+      this.chatHistoryService.ensureConversation(userId, conversationId),
+      userId
+        ? this.sessionPreferences.getChatBootstrap(userId)
         : Promise.resolve({
             timeZone: null as string | null,
             location: null as string | null,
@@ -121,9 +121,9 @@ export class ChatService {
     const sessionTz = sessionBootstrap.timeZone;
     const storedLocation = sessionBootstrap.location;
     const sessionTone = sessionBootstrap.tone ?? DEFAULT_SESSION_TONE;
-    const toolPending = sessionId
+    const toolPending = userId
       ? await this.pendingRequestService.activateToolsSnapshot(
-          sessionId,
+          userId,
           sessionBootstrap.tools,
         )
       : ({} as ToolPendingMap);
@@ -161,8 +161,8 @@ export class ChatService {
      * Speculative Google OAuth during classify — calendar/email intents need
      * it on the tool path; overlapping hides Redis latency behind the LLM.
      */
-    const googleConnectedPromise = sessionId
-      ? this.googleOAuthService.isConnected(sessionId)
+    const googleConnectedPromise = userId
+      ? this.googleOAuthService.isConnected(userId)
       : Promise.resolve(false);
 
     const intentStart = performance.now();
@@ -211,12 +211,12 @@ export class ChatService {
     > = [];
     let memoryMs = 0;
     const memorySkipped = !(
-      sessionId && envelopeNeedsMemory(precomputedEnvelope)
+      userId && envelopeNeedsMemory(precomputedEnvelope)
     );
     if (!memorySkipped) {
       const memoryStart = performance.now();
       memories = await this.memoryService.searchMemories({
-        userId: sessionId,
+        userId,
         query: message,
         topK: 3,
       });
@@ -225,7 +225,7 @@ export class ChatService {
 
     const envelope = precomputedEnvelope;
     console.log('[intent-classify-local]', {
-      sessionId,
+      userId,
       message,
       envelope,
       routingClassifyFailed,
@@ -241,8 +241,8 @@ export class ChatService {
     ) {
       const location = message.trim();
 
-      await this.sessionPreferences.setLocation(sessionId, location);
-      await this.sessionPreferences.clearPendingAction(sessionId);
+      await this.sessionPreferences.setLocation(userId, location);
+      await this.sessionPreferences.clearPendingAction(userId);
 
       const priorEnvelope = pendingAction.envelope ?? {};
       const resumedEnvelope = {
@@ -259,7 +259,7 @@ export class ChatService {
       }
 
       const searchResult = await this.toolOrchestrator.handleWebSearchIntent(
-        sessionId,
+        userId,
         pendingAction.message,
         resumedEnvelope,
         trackedOnChunk,
@@ -272,7 +272,7 @@ export class ChatService {
           : searchResult.text;
 
       if (searchResult.kind === 'needs_location') {
-        await this.sessionPreferences.setPendingAction(sessionId, {
+        await this.sessionPreferences.setPendingAction(userId, {
           type: 'web_search_missing_location',
           message: pendingAction.message,
           envelope: resumedEnvelope,
@@ -308,7 +308,7 @@ export class ChatService {
       pendingAction?.type === 'web_search_missing_location' &&
       shouldClearWebSearchLocationPending(envelope?.intent)
     ) {
-      await this.sessionPreferences.clearPendingAction(sessionId);
+      await this.sessionPreferences.clearPendingAction(userId);
     }
 
     /*
@@ -339,7 +339,7 @@ export class ChatService {
 
       const saveReply = coerceToolReply(
         await this.toolOrchestrator.handleWritingDeskSaveIntent(
-          sessionId,
+          userId,
           message,
           resumedEnvelope,
         ),
@@ -370,7 +370,7 @@ export class ChatService {
       writingDeskPending?.type === 'writing_desk_awaiting_body' &&
       shouldClearWritingDeskBodyPending(envelope?.intent)
     ) {
-      await this.sessionPreferences.clearWritingDeskPending(sessionId);
+      await this.sessionPreferences.clearWritingDeskPending(userId);
     }
 
     const minToolConfidence =
@@ -393,7 +393,7 @@ export class ChatService {
       isGatedToolBlocked;
 
     const shadowLog = (e?: IntentEnvelope) => ({
-      sessionId,
+      userId,
       message,
       pendingHint,
       sessionTimeZone: sessionTz ?? undefined,
@@ -407,10 +407,10 @@ export class ChatService {
         : '';
 
     let effectiveLocation = storedLocation;
-    if (sessionId && userLocationHint) {
+    if (userId && userLocationHint) {
       effectiveLocation = userLocationHint;
       await this.sessionPreferences
-        .setLocation(sessionId, userLocationHint)
+        .setLocation(userId, userLocationHint)
         .catch(() => undefined);
     }
 
@@ -423,7 +423,7 @@ export class ChatService {
       envelope?.intent,
     );
     if (interruptedActions.length > 0) {
-      await this.pendingRequestService.clearMany(sessionId, interruptedActions);
+      await this.pendingRequestService.clearMany(userId, interruptedActions);
       for (const actionType of interruptedActions) {
         delete toolPending[actionType];
       }
@@ -436,7 +436,7 @@ export class ChatService {
     }
 
     const toolResult = await this.toolRouting.resolveToolReply({
-      sessionId,
+      userId,
       message,
       envelope,
       toolPending,
@@ -484,7 +484,7 @@ export class ChatService {
 
       if (!shouldSkipMemoryExtract(envelope?.intent, message)) {
         void this.memoryPersistenceService
-          .writeExtractedMemoriesIfAny(sessionId, message)
+          .writeExtractedMemoriesIfAny(userId, message)
           .catch((e) => {
             console.log('background memory write failed:', e);
           });
@@ -574,7 +574,7 @@ export class ChatService {
       !shouldSkipMemoryExtract(envelope?.intent, message)
     ) {
       void this.memoryPersistenceService
-        .writeExtractedMemoriesIfAny(sessionId, message)
+        .writeExtractedMemoriesIfAny(userId, message)
         .catch((e) => {
           console.log('background memory write failed:', e);
         });

@@ -10,15 +10,15 @@ import type { WebSearchMissingLocationPending } from '../session-pending.types';
  * Prefer {@link buildPendingHintFromSnapshot} when the caller already loaded pending once.
  */
 export async function buildPendingHintForClassifier(
-  sessionId: string,
+  userId: string,
   pending: PendingRequestService,
   webSearch?: WebSearchMissingLocationPending | null,
 ): Promise<string | undefined> {
-  const sid = sessionId.trim();
-  if (!sid) return undefined;
+  const uid = userId.trim();
+  if (!uid) return undefined;
 
   const snapshot: SessionPendingSnapshot = {
-    tools: await pending.snapshotTools(sid),
+    tools: await pending.snapshotTools(uid),
     webSearch: webSearch ?? null,
   };
 

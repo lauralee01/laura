@@ -48,21 +48,21 @@ export class EmailToolHandler {
   }
 
   async handleEmailDraftIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
     conversationId?: string,
   ): Promise<ToolReplyInput> {
     const pendingDraft =
       await this.pendingRequestService.getPending<PendingEmailDraftPayload>(
-        sessionId,
+        userId,
         'email_draft',
       );
 
     if (pendingDraft) {
       return continuePendingEmailDraft(
         this.draftDeps(),
-        sessionId,
+        userId,
         message,
         pendingDraft,
         envelope,
@@ -72,7 +72,7 @@ export class EmailToolHandler {
 
     return startEmailDraft(
       this.draftDeps(),
-      sessionId,
+      userId,
       message,
       envelope,
       conversationId,
@@ -80,48 +80,43 @@ export class EmailToolHandler {
   }
 
   handlePendingEmailSendTurn(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput | null> {
     return handlePendingEmailSendTurn(
       this.sendDeps(),
-      sessionId,
+      userId,
       message,
       envelope,
     );
   }
 
   handleEmailDraftFollowUp(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope: IntentEnvelope,
     _conversationId?: string,
   ): Promise<ToolReplyInput> {
-    return handleEmailDraftFollowUp(
-      this.sendDeps(),
-      sessionId,
-      message,
-      envelope,
-    );
+    return handleEmailDraftFollowUp(this.sendDeps(), userId, message, envelope);
   }
 
   async tryLlmRoutedEmail(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope: IntentEnvelope,
     conversationId?: string,
   ): Promise<ToolReplyInput | null> {
     const pendingDraft =
       await this.pendingRequestService.getPending<PendingEmailDraftPayload>(
-        sessionId,
+        userId,
         'email_draft',
       );
 
     if (pendingDraft) {
       return continuePendingEmailDraft(
         this.draftDeps(),
-        sessionId,
+        userId,
         message,
         pendingDraft,
         envelope,
@@ -131,7 +126,7 @@ export class EmailToolHandler {
 
     const pendingSend =
       await this.pendingRequestService.getPending<PendingEmailSendPayload>(
-        sessionId,
+        userId,
         'email_send',
       );
 
@@ -142,7 +137,7 @@ export class EmailToolHandler {
       ) {
         return handlePendingEmailSendTurn(
           this.sendDeps(),
-          sessionId,
+          userId,
           message,
           envelope,
         );
@@ -154,16 +149,16 @@ export class EmailToolHandler {
       ) {
         return handlePendingEmailSendTurn(
           this.sendDeps(),
-          sessionId,
+          userId,
           message,
           envelope,
         );
       }
 
       if (envelope.intent === 'email_draft') {
-        await this.pendingRequestService.clearPending(sessionId, 'email_send');
+        await this.pendingRequestService.clearPending(userId, 'email_send');
         return this.handleEmailDraftIntent(
-          sessionId,
+          userId,
           message,
           envelope,
           conversationId,
@@ -179,7 +174,7 @@ export class EmailToolHandler {
       isEmailDraftDeleteRequest(message, envelope)
     ) {
       return this.handleEmailDraftFollowUp(
-        sessionId,
+        userId,
         message,
         envelope,
         conversationId,
@@ -188,7 +183,7 @@ export class EmailToolHandler {
 
     if (envelope.intent === 'email_draft') {
       return this.handleEmailDraftIntent(
-        sessionId,
+        userId,
         message,
         envelope,
         conversationId,

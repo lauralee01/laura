@@ -19,7 +19,7 @@ export class MorningBriefingHandler {
   ) {}
 
   async handleMorningBriefing(
-    sessionId: string,
+    userId: string,
     sessionTz: string | null,
     storedLocation: string | null,
     googleConnected = false,
@@ -29,7 +29,7 @@ export class MorningBriefingHandler {
 
     const calendar = await loadCalendarDaySection({
       calendarListHandler: this.calendarListHandler,
-      sessionId,
+      userId,
       dayOffset: 0,
       googleConnected,
     });
@@ -59,7 +59,7 @@ export class MorningBriefingHandler {
     if (location) {
       const weatherText = await loadWeatherSection({
         webSearchTools: this.webSearchTools,
-        sessionId,
+        userId,
         location,
         sessionTz,
         query: 'weather today',

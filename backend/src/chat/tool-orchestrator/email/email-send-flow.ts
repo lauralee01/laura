@@ -26,13 +26,13 @@ export type EmailSendFlowDeps = EmailSendActionDeps & {
 
 export async function handlePendingEmailSendTurn(
   deps: EmailSendFlowDeps,
-  sessionId: string,
+  userId: string,
   message: string,
   envelope?: IntentEnvelope,
 ): Promise<ToolReplyInput | null> {
   const pendingSend =
     await deps.pendingRequestService.getPending<PendingEmailSendPayload>(
-      sessionId,
+      userId,
       'email_send',
     );
 
@@ -43,17 +43,17 @@ export async function handlePendingEmailSendTurn(
     isEmailDraftDeleteRequest(message, envelope)
   ) {
     if (isEmailDraftDeleteRequest(message, envelope)) {
-      return deleteRememberedDraft(deps, sessionId);
+      return deleteRememberedDraft(deps, userId);
     }
-    return cancelPendingSendKeepDraft(deps, sessionId, pendingSend);
+    return cancelPendingSendKeepDraft(deps, userId, pendingSend);
   }
 
   if (envelope?.intent === 'email_send_confirm') {
-    return sendPendingEmailDraftNow(deps, sessionId, pendingSend);
+    return sendPendingEmailDraftNow(deps, userId, pendingSend);
   }
 
   if (envelope?.intent === 'email_draft_revise') {
-    return revisePendingEmailDraftNow(deps, sessionId, pendingSend, message);
+    return revisePendingEmailDraftNow(deps, userId, pendingSend, message);
   }
 
   return toolConfirm(
@@ -72,31 +72,31 @@ export async function handlePendingEmailSendTurn(
  */
 export async function handleEmailDraftFollowUp(
   deps: EmailSendFlowDeps,
-  sessionId: string,
+  userId: string,
   message: string,
   envelope: IntentEnvelope,
 ): Promise<ToolReplyInput> {
   if (isEmailDraftDeleteRequest(message, envelope)) {
-    return deleteRememberedDraft(deps, sessionId);
+    return deleteRememberedDraft(deps, userId);
   }
 
   if (envelope.intent === 'email_draft_revise') {
     const pendingSend =
       await deps.pendingRequestService.getPending<PendingEmailSendPayload>(
-        sessionId,
+        userId,
         'email_send',
       );
     if (pendingSend) {
       return revisePendingEmailDraftNow(
         deps,
-        sessionId,
+        userId,
         pendingSend,
         message,
       );
     }
 
     const remembered =
-      await deps.sessionPreferences.getLastEmailDraft(sessionId);
+      await deps.sessionPreferences.getLastEmailDraft(userId);
     if (remembered) {
       const synthetic: PendingRequest<PendingEmailSendPayload> = {
         actionType: 'email_send',
@@ -112,7 +112,7 @@ export async function handleEmailDraftFollowUp(
         createdAt: remembered.updatedAt,
         expiresAt: Date.now() + 30 * 60 * 1000,
       };
-      return revisePendingEmailDraftNow(deps, sessionId, synthetic, message);
+      return revisePendingEmailDraftNow(deps, userId, synthetic, message);
     }
 
     return (
@@ -121,5 +121,5 @@ export async function handleEmailDraftFollowUp(
     );
   }
 
-  return deleteRememberedDraft(deps, sessionId);
+  return deleteRememberedDraft(deps, userId);
 }

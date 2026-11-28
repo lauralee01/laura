@@ -44,7 +44,7 @@ export type CalendarSectionResult =
 
 export async function loadCalendarDaySection(params: {
   calendarListHandler: CalendarListHandler;
-  sessionId: string;
+  userId: string;
   dayOffset: number;
   googleConnected: boolean;
 }): Promise<CalendarSectionResult> {
@@ -58,7 +58,7 @@ export async function loadCalendarDaySection(params: {
 
   const calendarText =
     await params.calendarListHandler.handleCalendarListIntent(
-      params.sessionId,
+      params.userId,
       calendarDayEnvelope(params.dayOffset),
     );
 
@@ -71,7 +71,7 @@ export async function loadCalendarDaySection(params: {
 
 export async function loadWeatherSection(params: {
   webSearchTools: WebSearchToolHandler;
-  sessionId: string;
+  userId: string;
   location: string;
   sessionTz: string | null;
   query: string;
@@ -79,7 +79,7 @@ export async function loadWeatherSection(params: {
 }): Promise<string | null> {
   try {
     const result = await params.webSearchTools.handleWebSearchIntent(
-      params.sessionId,
+      params.userId,
       params.userMessage,
       weatherEnvelope(params.location, params.query),
       undefined,

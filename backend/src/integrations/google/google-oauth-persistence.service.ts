@@ -27,9 +27,9 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
   /**
    * Returns stored Google tokens for a browser session, or null if never connected.
    */
-  async loadCredentials(sessionId: string): Promise<GoogleCredentials | null> {
-    const sid = sessionId.trim();
-    if (!sid) {
+  async loadCredentials(userId: string): Promise<GoogleCredentials | null> {
+    const uid = userId.trim();
+    if (!uid) {
       return null;
     }
     const res = await this.pool.query<{
@@ -44,7 +44,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
       FROM google_oauth_tokens
       WHERE session_id = $1
       `,
-      [sid],
+      [uid],
     );
     const row = res.rows[0];
     if (!row) {
@@ -63,7 +63,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
    * Upsert tokens for a session. Preserves existing refresh_token if Google omits it on refresh.
    */
   async upsertTokens(
-    sessionId: string,
+    userId: string,
     tokens: GoogleTokenResponse,
   ): Promise<void> {
     const expiresAt =
@@ -86,7 +86,7 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
         updated_at = now()
       `,
       [
-        sessionId,
+        userId,
         tokens.access_token,
         tokens.refresh_token ?? null,
         tokens.token_type || 'Bearer',
@@ -106,11 +106,11 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
   }
 
   /**
-   * Store a random `state` bound to `sessionId` for CSRF protection on callback.
+   * Store a random `state` bound to `userId` for CSRF protection on callback.
    * Returns the opaque state value and its expiry.
    */
   async insertOAuthState(
-    sessionId: string,
+    userId: string,
   ): Promise<{ state: string; expiresAt: Date }> {
     const state = randomBytes(32).toString('hex');
     const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
@@ -119,13 +119,13 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
       INSERT INTO oauth_states (state, session_id, expires_at)
       VALUES ($1, $2, $3)
       `,
-      [state, sessionId.trim(), expiresAt],
+      [state, userId.trim(), expiresAt],
     );
     return { state, expiresAt };
   }
 
   /**
-   * Atomically consume a valid state row (one-time use) and return the session id.
+   * Atomically consume a valid state row (one-time use) and return the user id.
    */
   async consumeOAuthState(state: string): Promise<string | null> {
     const st = await this.pool.query<{ session_id: string }>(
@@ -135,16 +135,16 @@ export class GoogleOAuthPersistenceService implements OnModuleDestroy {
     return st.rows[0]?.session_id ?? null;
   }
 
-  async deleteCredentials(sessionId: string): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+  async deleteCredentials(userId: string): Promise<void> {
+    const uid = userId.trim();
+    if (!uid) return;
 
     await this.pool.query(
       `
     DELETE FROM google_oauth_tokens
     WHERE session_id = $1
     `,
-      [sid],
+      [uid],
     );
 
     this.logger.log(`[OAuth] deleted Google credentials for session`);

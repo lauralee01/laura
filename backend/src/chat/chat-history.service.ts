@@ -37,9 +37,9 @@ export class ChatHistoryService implements OnModuleDestroy {
   }
 
   async getLatestConversation(
-    sessionId: string,
+    userId: string,
   ): Promise<ConversationHistory | null> {
-    return this.getConversationHistory(sessionId, undefined);
+    return this.getConversationHistory(userId, undefined);
   }
 
   /**
@@ -47,11 +47,11 @@ export class ChatHistoryService implements OnModuleDestroy {
    * Otherwise returns the most recently updated conversation for the session.
    */
   async getConversationHistory(
-    sessionId: string,
+    userId: string,
     conversationId?: string,
   ): Promise<ConversationHistory | null> {
-    const sid = sessionId.trim();
-    if (!sid) {
+    const uid = userId.trim();
+    if (!uid) {
       return null;
     }
 
@@ -66,7 +66,7 @@ export class ChatHistoryService implements OnModuleDestroy {
         WHERE id = $1 AND session_id = $2
         LIMIT 1;
         `,
-        [requested, sid],
+        [requested, uid],
       );
       resolvedId = check.rows[0]?.id;
     } else {
@@ -78,7 +78,7 @@ export class ChatHistoryService implements OnModuleDestroy {
         ORDER BY updated_at DESC
         LIMIT 1;
         `,
-        [sid],
+        [uid],
       );
       resolvedId = conversationRes.rows[0]?.id;
     }
@@ -91,9 +91,9 @@ export class ChatHistoryService implements OnModuleDestroy {
     return { conversationId: resolvedId, messages };
   }
 
-  async listConversations(sessionId: string): Promise<ConversationSummary[]> {
-    const sid = sessionId.trim();
-    if (!sid) {
+  async listConversations(userId: string): Promise<ConversationSummary[]> {
+    const uid = userId.trim();
+    if (!uid) {
       return [];
     }
 
@@ -122,7 +122,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       ORDER BY c.updated_at DESC
       LIMIT 50;
       `,
-      [sid],
+      [uid],
     );
 
     return res.rows.map((row) => ({
@@ -133,9 +133,9 @@ export class ChatHistoryService implements OnModuleDestroy {
   }
 
   /** Creates an empty conversation row so the client can send the first message into a fresh thread. */
-  async createEmptyConversation(sessionId: string): Promise<string | null> {
-    const sid = sessionId.trim();
-    if (!sid) {
+  async createEmptyConversation(userId: string): Promise<string | null> {
+    const uid = userId.trim();
+    if (!uid) {
       return null;
     }
     const newId = randomUUID();
@@ -144,17 +144,17 @@ export class ChatHistoryService implements OnModuleDestroy {
       INSERT INTO conversations (id, session_id)
       VALUES ($1, $2);
       `,
-      [newId, sid],
+      [newId, uid],
     );
     return newId;
   }
 
   async ensureConversation(
-    sessionId: string,
+    userId: string,
     conversationId?: string,
   ): Promise<string | null> {
-    const sid = sessionId.trim();
-    if (!sid) {
+    const uid = userId.trim();
+    if (!uid) {
       return null;
     }
 
@@ -170,7 +170,7 @@ export class ChatHistoryService implements OnModuleDestroy {
         AND session_id = $2
       LIMIT 1;
       `,
-        [incomingId, sid],
+        [incomingId, uid],
       );
 
       if (existing.rows[0]?.id) {
@@ -188,7 +188,7 @@ export class ChatHistoryService implements OnModuleDestroy {
     ORDER BY updated_at DESC
     LIMIT 1;
     `,
-      [sid],
+      [uid],
     );
 
     const latestId = latestRes.rows[0]?.id;
@@ -204,7 +204,7 @@ export class ChatHistoryService implements OnModuleDestroy {
     INSERT INTO conversations (id, session_id)
     VALUES ($1, $2);
     `,
-      [newId, sid],
+      [newId, uid],
     );
 
     return newId;
@@ -281,12 +281,12 @@ export class ChatHistoryService implements OnModuleDestroy {
 
   /** Deletes the conversation and all messages (CASCADE). Returns true if a row was removed. */
   async deleteConversation(
-    sessionId: string,
+    userId: string,
     conversationId: string,
   ): Promise<boolean> {
-    const sid = sessionId.trim();
+    const uid = userId.trim();
     const cid = conversationId.trim();
-    if (!sid || !cid) {
+    if (!uid || !cid) {
       return false;
     }
     const res = await this.pool.query(
@@ -295,7 +295,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       WHERE id = $1 AND session_id = $2
       RETURNING id;
       `,
-      [cid, sid],
+      [cid, uid],
     );
     return res.rowCount !== null && res.rowCount > 0;
   }
@@ -305,13 +305,13 @@ export class ChatHistoryService implements OnModuleDestroy {
    * Does not change `updated_at` so rename alone does not reorder the sidebar (order stays by last message).
    */
   async updateConversationTitle(
-    sessionId: string,
+    userId: string,
     conversationId: string,
     title: string,
   ): Promise<boolean> {
-    const sid = sessionId.trim();
+    const uid = userId.trim();
     const cid = conversationId.trim();
-    if (!sid || !cid) {
+    if (!uid || !cid) {
       return false;
     }
     const trimmed = title.trim();
@@ -328,7 +328,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       WHERE id = $1 AND session_id = $2
       RETURNING id;
       `,
-      [cid, sid, stored],
+      [cid, uid, stored],
     );
     return res.rowCount !== null && res.rowCount > 0;
   }

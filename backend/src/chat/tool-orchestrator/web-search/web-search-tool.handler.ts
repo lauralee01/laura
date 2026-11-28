@@ -40,7 +40,7 @@ export class WebSearchToolHandler {
   ) {}
 
   async handleWebSearchIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
     onChunk?: (chunk: string) => void,
@@ -61,8 +61,8 @@ export class WebSearchToolHandler {
         storedTimeZone = sessionContext.timeZone;
       } else {
         [storedLocation, storedTimeZone] = await Promise.all([
-          this.sessionPreferences.getLocation(sessionId),
-          this.sessionPreferences.getTimeZone(sessionId),
+          this.sessionPreferences.getLocation(userId),
+          this.sessionPreferences.getTimeZone(userId),
         ]);
       }
 

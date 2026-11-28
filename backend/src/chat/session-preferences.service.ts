@@ -50,9 +50,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
    * Single SELECT for chat replyTo bootstrap (tz + location + pending JSON).
    * Avoids the old 3–4 round-trips on the same row.
    */
-  async getChatBootstrap(sessionId: string): Promise<ChatSessionBootstrap> {
-    const sid = (sessionId ?? '').trim();
-    if (!sid) {
+  async getChatBootstrap(userId: string): Promise<ChatSessionBootstrap> {
+    const uid = (userId ?? '').trim();
+    if (!uid) {
       return this.emptyBootstrap();
     }
 
@@ -69,7 +69,7 @@ export class SessionPreferencesService implements OnModuleDestroy {
       WHERE session_id = $1
       LIMIT 1;
       `,
-      [sid],
+      [uid],
     );
 
     const row = res.rows[0];
@@ -91,8 +91,8 @@ export class SessionPreferencesService implements OnModuleDestroy {
     };
   }
 
-  async getSessionPrefs(sessionId: string): Promise<SessionPrefs> {
-    const bootstrap = await this.getChatBootstrap(sessionId);
+  async getSessionPrefs(userId: string): Promise<SessionPrefs> {
+    const bootstrap = await this.getChatBootstrap(userId);
     return {
       timeZone: bootstrap.timeZone,
       location: bootstrap.location,
@@ -123,10 +123,10 @@ export class SessionPreferencesService implements OnModuleDestroy {
   }
 
   private async readPendingDocument(
-    sessionId: string,
+    userId: string,
   ): Promise<SessionPendingDocument> {
-    const sid = sessionId.trim();
-    if (!sid) return emptyPendingDocument();
+    const uid = userId.trim();
+    if (!uid) return emptyPendingDocument();
 
     const res = await this.pool.query<{ pending_action: unknown }>(
       `
@@ -135,18 +135,18 @@ export class SessionPreferencesService implements OnModuleDestroy {
       WHERE session_id = $1
       LIMIT 1;
       `,
-      [sid],
+      [uid],
     );
 
     return parsePendingDocument(res.rows[0]?.pending_action ?? null);
   }
 
   private async writePendingDocument(
-    sessionId: string,
+    userId: string,
     doc: SessionPendingDocument,
   ): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+    const uid = userId.trim();
+    if (!uid) return;
 
     const hasWebSearch = Boolean(doc.webSearch);
     const hasTools = Boolean(doc.tools && Object.keys(doc.tools).length > 0);
@@ -173,7 +173,7 @@ export class SessionPreferencesService implements OnModuleDestroy {
         pending_action = EXCLUDED.pending_action,
         updated_at = NOW();
       `,
-      [sid, value ? JSON.stringify(value) : null],
+      [uid, value ? JSON.stringify(value) : null],
     );
   }
 
@@ -181,9 +181,9 @@ export class SessionPreferencesService implements OnModuleDestroy {
     await this.pool.end().catch(() => undefined);
   }
 
-  async getTimeZone(sessionId: string): Promise<string | null> {
-    const sid = (sessionId ?? '').trim();
-    if (!sid) return null;
+  async getTimeZone(userId: string): Promise<string | null> {
+    const uid = (userId ?? '').trim();
+    if (!uid) return null;
 
     const res = await this.pool.query<{ timezone: string | null }>(
       `
@@ -192,15 +192,15 @@ export class SessionPreferencesService implements OnModuleDestroy {
       WHERE session_id = $1
       LIMIT 1;
       `,
-      [sid],
+      [uid],
     );
 
     return res.rows[0]?.timezone ?? null;
   }
 
-  async setTimeZone(sessionId: string, timeZone: string): Promise<void> {
-    const sid = (sessionId ?? '').trim();
-    if (!sid) return;
+  async setTimeZone(userId: string, timeZone: string): Promise<void> {
+    const uid = (userId ?? '').trim();
+    if (!uid) return;
 
     const tz = (timeZone ?? '').trim();
     if (!tz) {
@@ -222,13 +222,13 @@ export class SessionPreferencesService implements OnModuleDestroy {
       ON CONFLICT (session_id)
       DO UPDATE SET timezone = EXCLUDED.timezone, updated_at = now();
       `,
-      [sid, tz],
+      [uid, tz],
     );
   }
 
-  async getLocation(sessionId: string): Promise<string | null> {
-    const sid = (sessionId ?? '').trim();
-    if (!sid) return null;
+  async getLocation(userId: string): Promise<string | null> {
+    const uid = (userId ?? '').trim();
+    if (!uid) return null;
 
     const res = await this.pool.query<{ location: string | null }>(
       `
@@ -237,17 +237,17 @@ export class SessionPreferencesService implements OnModuleDestroy {
     WHERE session_id = $1
     LIMIT 1;
     `,
-      [sid],
+      [uid],
     );
 
     return res.rows[0]?.location ?? null;
   }
 
-  async setLocation(sessionId: string, location: string): Promise<void> {
-    const sid = sessionId.trim();
+  async setLocation(userId: string, location: string): Promise<void> {
+    const uid = userId.trim();
     const loc = location.trim();
 
-    if (!sid || !loc) return;
+    if (!uid || !loc) return;
 
     await this.pool.query(
       `
@@ -258,13 +258,13 @@ export class SessionPreferencesService implements OnModuleDestroy {
       location = EXCLUDED.location,
       updated_at = NOW();
     `,
-      [sid, loc],
+      [uid, loc],
     );
   }
 
-  async clearLocation(sessionId: string): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+  async clearLocation(userId: string): Promise<void> {
+    const uid = userId.trim();
+    if (!uid) return;
 
     await this.pool.query(
       `
@@ -275,13 +275,13 @@ export class SessionPreferencesService implements OnModuleDestroy {
         location = NULL,
         updated_at = NOW();
       `,
-      [sid],
+      [uid],
     );
   }
 
-  async setTone(sessionId: string, tone: SessionTone): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+  async setTone(userId: string, tone: SessionTone): Promise<void> {
+    const uid = userId.trim();
+    if (!uid) return;
     if (!isSessionTone(tone)) {
       throw new BadRequestException(
         'tone must be one of: warm, concise, casual',
@@ -297,16 +297,16 @@ export class SessionPreferencesService implements OnModuleDestroy {
         tone = EXCLUDED.tone,
         updated_at = NOW();
       `,
-      [sid, tone],
+      [uid, tone],
     );
   }
 
   async setDefaultMeetingMinutes(
-    sessionId: string,
+    userId: string,
     minutes: number,
   ): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+    const uid = userId.trim();
+    if (!uid) return;
 
     const normalized = normalizeMeetingMinutes(minutes);
     if (normalized === null) {
@@ -324,62 +324,62 @@ export class SessionPreferencesService implements OnModuleDestroy {
         default_meeting_minutes = EXCLUDED.default_meeting_minutes,
         updated_at = NOW();
       `,
-      [sid, normalized],
+      [uid, normalized],
     );
   }
 
   async setPendingAction(
-    sessionId: string,
+    userId: string,
     pendingAction: WebSearchMissingLocationPending,
   ): Promise<void> {
-    const doc = await this.readPendingDocument(sessionId);
+    const doc = await this.readPendingDocument(userId);
     doc.webSearch = pendingAction;
-    await this.writePendingDocument(sessionId, doc);
+    await this.writePendingDocument(userId, doc);
   }
 
   async getPendingAction(
-    sessionId: string,
+    userId: string,
   ): Promise<WebSearchMissingLocationPending | null> {
-    const doc = await this.readPendingDocument(sessionId);
+    const doc = await this.readPendingDocument(userId);
     return doc.webSearch ?? null;
   }
 
-  async clearPendingAction(sessionId: string): Promise<void> {
-    const doc = await this.readPendingDocument(sessionId);
+  async clearPendingAction(userId: string): Promise<void> {
+    const doc = await this.readPendingDocument(userId);
     doc.webSearch = null;
-    await this.writePendingDocument(sessionId, doc);
+    await this.writePendingDocument(userId, doc);
   }
 
-  async getToolPendingMap(sessionId: string): Promise<ToolPendingMap> {
-    const doc = await this.readPendingDocument(sessionId);
+  async getToolPendingMap(userId: string): Promise<ToolPendingMap> {
+    const doc = await this.readPendingDocument(userId);
     return { ...(doc.tools ?? {}) };
   }
 
   async saveToolPendingMap(
-    sessionId: string,
+    userId: string,
     tools: ToolPendingMap,
   ): Promise<void> {
-    const doc = await this.readPendingDocument(sessionId);
+    const doc = await this.readPendingDocument(userId);
     doc.tools = tools;
-    await this.writePendingDocument(sessionId, doc);
+    await this.writePendingDocument(userId, doc);
   }
 
   async getLastEmailDraft(
-    sessionId: string,
+    userId: string,
   ): Promise<LastEmailDraft | null> {
-    const doc = await this.readPendingDocument(sessionId);
+    const doc = await this.readPendingDocument(userId);
     return doc.lastEmailDraft ?? null;
   }
 
   async setLastEmailDraft(
-    sessionId: string,
+    userId: string,
     draft: Omit<LastEmailDraft, 'updatedAt'> & { updatedAt?: number },
   ): Promise<void> {
-    const sid = sessionId.trim();
+    const uid = userId.trim();
     const draftId = draft.draftId?.trim();
-    if (!sid || !draftId) return;
+    if (!uid || !draftId) return;
 
-    const doc = await this.readPendingDocument(sid);
+    const doc = await this.readPendingDocument(uid);
     doc.lastEmailDraft = {
       draftId,
       recipients: draft.recipients ?? [],
@@ -387,29 +387,29 @@ export class SessionPreferencesService implements OnModuleDestroy {
       body: draft.body ?? '',
       updatedAt: draft.updatedAt ?? Date.now(),
     };
-    await this.writePendingDocument(sid, doc);
+    await this.writePendingDocument(uid, doc);
   }
 
-  async clearLastEmailDraft(sessionId: string): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
-    const doc = await this.readPendingDocument(sid);
+  async clearLastEmailDraft(userId: string): Promise<void> {
+    const uid = userId.trim();
+    if (!uid) return;
+    const doc = await this.readPendingDocument(uid);
     if (!doc.lastEmailDraft) return;
     doc.lastEmailDraft = null;
-    await this.writePendingDocument(sid, doc);
+    await this.writePendingDocument(uid, doc);
   }
 
   async findEmailContact(
-    sessionId: string,
+    userId: string,
     conversationId: string | undefined,
     name: string,
   ): Promise<ConversationEmailContact | null> {
-    const sid = sessionId.trim();
+    const uid = userId.trim();
     const cid = (conversationId ?? '').trim();
     const key = normalizeContactName(name);
-    if (!sid || !cid || !key) return null;
+    if (!uid || !cid || !key) return null;
 
-    const doc = await this.readPendingDocument(sid);
+    const doc = await this.readPendingDocument(uid);
     const hit = (doc.emailContacts ?? []).find(
       (c) =>
         c.conversationId === cid && normalizeContactName(c.name) === key,
@@ -418,19 +418,19 @@ export class SessionPreferencesService implements OnModuleDestroy {
   }
 
   async upsertEmailContact(
-    sessionId: string,
+    userId: string,
     conversationId: string | undefined,
     name: string,
     email: string,
   ): Promise<void> {
-    const sid = sessionId.trim();
+    const uid = userId.trim();
     const cid = (conversationId ?? '').trim();
     const displayName = name.trim();
     const addr = email.trim();
-    if (!sid || !cid || !displayName || !addr.includes('@')) return;
+    if (!uid || !cid || !displayName || !addr.includes('@')) return;
 
     const key = normalizeContactName(displayName);
-    const doc = await this.readPendingDocument(sid);
+    const doc = await this.readPendingDocument(uid);
     const contacts = [...(doc.emailContacts ?? [])];
     const idx = contacts.findIndex(
       (c) =>
@@ -448,52 +448,52 @@ export class SessionPreferencesService implements OnModuleDestroy {
       contacts.push(next);
     }
     doc.emailContacts = contacts;
-    await this.writePendingDocument(sid, doc);
+    await this.writePendingDocument(uid, doc);
   }
 
   async getAccountabilityNudge(
-    sessionId: string,
+    userId: string,
   ): Promise<AccountabilityNudgeState | null> {
-    const doc = await this.readPendingDocument(sessionId);
+    const doc = await this.readPendingDocument(userId);
     return doc.accountabilityNudge ?? null;
   }
 
   async setAccountabilityNudge(
-    sessionId: string,
+    userId: string,
     state: AccountabilityNudgeState,
   ): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
-    const doc = await this.readPendingDocument(sid);
+    const uid = userId.trim();
+    if (!uid) return;
+    const doc = await this.readPendingDocument(uid);
     doc.accountabilityNudge = state;
-    await this.writePendingDocument(sid, doc);
+    await this.writePendingDocument(uid, doc);
   }
 
   async getWritingDeskPending(
-    sessionId: string,
+    userId: string,
   ): Promise<WritingDeskAwaitingBodyPending | null> {
-    const doc = await this.readPendingDocument(sessionId);
+    const doc = await this.readPendingDocument(userId);
     return doc.writingDesk ?? null;
   }
 
   async setWritingDeskPending(
-    sessionId: string,
+    userId: string,
     pending: WritingDeskAwaitingBodyPending,
   ): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
-    const doc = await this.readPendingDocument(sid);
+    const uid = userId.trim();
+    if (!uid) return;
+    const doc = await this.readPendingDocument(uid);
     doc.writingDesk = pending;
-    await this.writePendingDocument(sid, doc);
+    await this.writePendingDocument(uid, doc);
   }
 
-  async clearWritingDeskPending(sessionId: string): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
-    const doc = await this.readPendingDocument(sid);
+  async clearWritingDeskPending(userId: string): Promise<void> {
+    const uid = userId.trim();
+    if (!uid) return;
+    const doc = await this.readPendingDocument(uid);
     if (!doc.writingDesk) return;
     doc.writingDesk = null;
-    await this.writePendingDocument(sid, doc);
+    await this.writePendingDocument(uid, doc);
   }
 }
 

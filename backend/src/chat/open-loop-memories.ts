@@ -17,12 +17,12 @@ export type OpenLoopMemoryHit = {
  */
 export async function searchOpenLoopMemories(
   memoryService: Pick<MemoryService, 'searchMemories'>,
-  sessionId: string,
+  userId: string,
   topK = 6,
 ): Promise<OpenLoopMemoryHit[]> {
   try {
     const hits = await memoryService.searchMemories({
-      userId: sessionId,
+      userId,
       query: OPEN_LOOP_MEMORY_QUERY,
       topK,
     });

@@ -37,19 +37,19 @@ export class CalendarMutationHandler {
   ) {}
 
   async handleCalendarMutationIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     try {
       const timeZone = await this.timezoneService.resolveTimeZone(
-        sessionId,
+        userId,
         envelope,
       );
 
       if (!timeZone) {
         await this.pendingRequestService.setPending<PendingCalendarMutateTzPayload>(
-          sessionId,
+          userId,
           {
             actionType: 'calendar_mutate_tz',
             originalMessage: message,
@@ -62,7 +62,7 @@ export class CalendarMutationHandler {
       }
 
       return await this.runCalendarMutation({
-        sessionId,
+        userId,
         userMessage: message,
         timeZone,
         envelope,
@@ -73,12 +73,12 @@ export class CalendarMutationHandler {
   }
 
   async runCalendarMutation(params: {
-    sessionId: string;
+    userId: string;
     userMessage: string;
     timeZone: string;
     envelope?: IntentEnvelope;
   }): Promise<ToolReplyInput> {
-    const { sessionId, userMessage, timeZone, envelope } = params;
+    const { userId, userMessage, timeZone, envelope } = params;
 
     const preferredOperation =
       envelope?.intent === 'calendar_delete'
@@ -129,7 +129,7 @@ export class CalendarMutationHandler {
     );
 
     const flowDeps = {
-      sessionId,
+      userId,
       userMessage,
       timeZone,
       calendarService: this.calendarService,
@@ -138,7 +138,7 @@ export class CalendarMutationHandler {
 
     try {
       const calendarEvents = await this.calendarService.listEvents({
-        sessionId,
+        userId,
         timeZone,
         start: startLocal,
         end: endLocal,
@@ -152,7 +152,7 @@ export class CalendarMutationHandler {
 
       const activePendingUpdate =
         await this.pendingRequestService.getPending<PendingCalendarUpdatePayload>(
-          sessionId,
+          userId,
           'calendar_update',
         );
 

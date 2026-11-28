@@ -13,7 +13,7 @@ export type {
 } from './session-pending.types';
 
 /**
- * Durable pending-intent store keyed by session + action type.
+ * Durable pending-intent store keyed by user + action type.
  * Persisted in `session_preferences.pending_action.tools` so multi-turn
  * calendar/email flows survive process restarts.
  */
@@ -24,13 +24,13 @@ export class PendingRequestService {
   ) { }
 
   async setPending<TPayload>(
-    sessionId: string,
+    userId: string,
     pending: Omit<PendingRequest<TPayload>, 'createdAt' | 'expiresAt'> & {
       ttlMs?: number;
     },
   ): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+    const uid = userId.trim();
+    if (!uid) return;
 
     const now = Date.now();
     const ttlMs = pending.ttlMs ?? 30 * 60 * 1000;
@@ -44,48 +44,48 @@ export class PendingRequestService {
       expiresAt: now + ttlMs,
     };
 
-    const tools = await this.loadActiveTools(sid);
+    const tools = await this.loadActiveTools(uid);
     tools[next.actionType] = next as PendingRequest<unknown>;
-    await this.sessionPreferences.saveToolPendingMap(sid, tools);
+    await this.sessionPreferences.saveToolPendingMap(uid, tools);
   }
 
   async getPending<TPayload>(
-    sessionId: string,
+    userId: string,
     actionType: PendingActionType,
   ): Promise<PendingRequest<TPayload> | null> {
-    const sid = sessionId.trim();
-    if (!sid) return null;
+    const uid = userId.trim();
+    if (!uid) return null;
 
-    const tools = await this.loadActiveTools(sid);
+    const tools = await this.loadActiveTools(uid);
     const value = tools[actionType];
     if (!value) return null;
     return value as PendingRequest<TPayload>;
   }
 
   async clearPending(
-    sessionId: string,
+    userId: string,
     actionType: PendingActionType,
   ): Promise<void> {
-    const sid = sessionId.trim();
-    if (!sid) return;
+    const uid = userId.trim();
+    if (!uid) return;
 
-    const tools = await this.loadActiveTools(sid);
+    const tools = await this.loadActiveTools(uid);
     if (!(actionType in tools)) return;
     delete tools[actionType];
-    await this.sessionPreferences.saveToolPendingMap(sid, tools);
+    await this.sessionPreferences.saveToolPendingMap(uid, tools);
   }
 
   async hasAny(
-    sessionId: string,
+    userId: string,
     actionTypes: PendingActionType[],
   ): Promise<boolean> {
-    const tools = await this.loadActiveTools(sessionId);
+    const tools = await this.loadActiveTools(userId);
     return actionTypes.some((actionType) => Boolean(tools[actionType]));
   }
 
   /** One DB read of all active tool pending actions for this session. */
-  async snapshotTools(sessionId: string): Promise<ToolPendingMap> {
-    return this.loadActiveTools(sessionId.trim());
+  async snapshotTools(userId: string): Promise<ToolPendingMap> {
+    return this.loadActiveTools(userId.trim());
   }
 
   /**
@@ -93,25 +93,25 @@ export class PendingRequestService {
    * (no extra pending_action read). Persists if anything expired.
    */
   async activateToolsSnapshot(
-    sessionId: string,
+    userId: string,
     tools: ToolPendingMap,
   ): Promise<ToolPendingMap> {
-    const sid = sessionId.trim();
-    if (!sid) {
+    const uid = userId.trim();
+    if (!uid) {
       return {};
     }
-    return this.pruneExpiredTools(sid, { ...tools });
+    return this.pruneExpiredTools(uid, { ...tools });
   }
 
   async clearMany(
-    sessionId: string,
+    userId: string,
     actionTypes: PendingActionType[],
   ): Promise<void> {
     if (actionTypes.length === 0) return;
-    const sid = sessionId.trim();
-    if (!sid) return;
+    const uid = userId.trim();
+    if (!uid) return;
 
-    const tools = await this.loadActiveTools(sid);
+    const tools = await this.loadActiveTools(uid);
     let changed = false;
     for (const actionType of actionTypes) {
       if (actionType in tools) {
@@ -120,17 +120,17 @@ export class PendingRequestService {
       }
     }
     if (changed) {
-      await this.sessionPreferences.saveToolPendingMap(sid, tools);
+      await this.sessionPreferences.saveToolPendingMap(uid, tools);
     }
   }
 
-  private async loadActiveTools(sessionId: string): Promise<ToolPendingMap> {
-    const tools = await this.sessionPreferences.getToolPendingMap(sessionId);
-    return this.pruneExpiredTools(sessionId, tools);
+  private async loadActiveTools(userId: string): Promise<ToolPendingMap> {
+    const tools = await this.sessionPreferences.getToolPendingMap(userId);
+    return this.pruneExpiredTools(userId, tools);
   }
 
   private async pruneExpiredTools(
-    sessionId: string,
+    userId: string,
     tools: ToolPendingMap,
   ): Promise<ToolPendingMap> {
     const now = Date.now();
@@ -145,7 +145,7 @@ export class PendingRequestService {
     }
 
     if (changed) {
-      await this.sessionPreferences.saveToolPendingMap(sessionId, tools);
+      await this.sessionPreferences.saveToolPendingMap(userId, tools);
     }
 
     return tools;

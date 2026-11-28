@@ -7,7 +7,7 @@ import {
   parseLocalDateTimeRange,
   resolveUpdateLocalRange,
 } from './calendar-local-datetime';
-import { requireCalendarSessionId } from './calendar-session';
+import { requireCalendarUserId } from './calendar-user';
 import type {
   CreateCalendarEventInput,
   CreateCalendarEventOutput,
@@ -52,12 +52,12 @@ export class CalendarService {
         ? Number(input.reminderMinutesBefore)
         : undefined;
 
-    const sessionId = requireCalendarSessionId(
-      input.sessionId,
-      'session is required to create a calendar event (use the same browser session as chat: HttpOnly laura_session cookie).',
+    const userId = requireCalendarUserId(
+      input.userId,
+      'user is required to create a calendar event.',
     );
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sessionId);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(userId);
     const calendar = google.calendar({ version: 'v3', auth });
 
     const requestBody: {
@@ -126,12 +126,12 @@ export class CalendarService {
       end: input.end,
     });
 
-    const sessionId = requireCalendarSessionId(
-      input.sessionId,
-      'session is required to list calendar events (use the same browser session as chat: HttpOnly laura_session cookie).',
+    const userId = requireCalendarUserId(
+      input.userId,
+      'user is required to list calendar events.',
     );
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sessionId);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(userId);
     const calendar = google.calendar({ version: 'v3', auth });
 
     console.log('[CalendarService] listEvents', {
@@ -157,9 +157,9 @@ export class CalendarService {
   async updateEvent(
     input: UpdateCalendarEventInput,
   ): Promise<UpdateCalendarEventOutput> {
-    const sessionId = requireCalendarSessionId(
-      input.sessionId,
-      'sessionId is required to update a calendar event.',
+    const userId = requireCalendarUserId(
+      input.userId,
+      'userId is required to update a calendar event.',
     );
     const calendarId = input.calendarId?.trim();
     const eventId = input.eventId?.trim();
@@ -167,7 +167,7 @@ export class CalendarService {
       throw new BadRequestException('calendarId and eventId are required.');
     }
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sessionId);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(userId);
     const calendar = google.calendar({ version: 'v3', auth });
 
     let existing: calendar_v3.Schema$Event;
@@ -276,13 +276,13 @@ export class CalendarService {
   }
 
   async deleteEvent(
-    sessionId: string | undefined,
+    userId: string | undefined,
     calendarId: string,
     eventId: string,
   ): Promise<void> {
-    const sid = requireCalendarSessionId(
-      sessionId,
-      'sessionId is required to delete a calendar event.',
+    const uid = requireCalendarUserId(
+      userId,
+      'userId is required to delete a calendar event.',
     );
     const calId = calendarId?.trim();
     const evId = eventId?.trim();
@@ -290,7 +290,7 @@ export class CalendarService {
       throw new BadRequestException('calendarId and eventId are required.');
     }
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sid);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(uid);
     const calendar = google.calendar({ version: 'v3', auth });
 
     try {

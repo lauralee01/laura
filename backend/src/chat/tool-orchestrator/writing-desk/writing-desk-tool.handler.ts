@@ -15,7 +15,7 @@ export class WritingDeskToolHandler {
   ) {}
 
   async handleSave(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
@@ -30,7 +30,7 @@ export class WritingDeskToolHandler {
     }
 
     if (!body) {
-      await this.sessionPreferences.setWritingDeskPending(sessionId, {
+      await this.sessionPreferences.setWritingDeskPending(userId, {
         type: 'writing_desk_awaiting_body',
         title: title !== 'Untitled draft' ? title : undefined,
         tone,
@@ -43,11 +43,11 @@ export class WritingDeskToolHandler {
     }
 
     await this.sessionPreferences
-      .clearWritingDeskPending(sessionId)
+      .clearWritingDeskPending(userId)
       .catch(() => undefined);
 
     if (draftId) {
-      const updated = await this.writingDesk.updateDraft(sessionId, draftId, {
+      const updated = await this.writingDesk.updateDraft(userId, draftId, {
         title,
         body,
         tone,
@@ -67,7 +67,7 @@ export class WritingDeskToolHandler {
       );
     }
 
-    const created = await this.writingDesk.createDraft(sessionId, {
+    const created = await this.writingDesk.createDraft(userId, {
       title,
       body,
       tone,
@@ -83,8 +83,8 @@ export class WritingDeskToolHandler {
     );
   }
 
-  async handleList(sessionId: string): Promise<ToolReplyInput> {
-    const drafts = await this.writingDesk.listDrafts(sessionId);
+  async handleList(userId: string): Promise<ToolReplyInput> {
+    const drafts = await this.writingDesk.listDrafts(userId);
     if (drafts.length === 0) {
       return toolText(
         `Your Writing desk is empty so far. When we draft something you like, say “save this to my writing desk” — or open Writing desk and start a new piece.`,

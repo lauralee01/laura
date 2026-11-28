@@ -19,7 +19,7 @@ import type { ToolPendingMap } from './session-pending.types';
 import { ToolOrchestratorService } from './tool-orchestrator';
 
 export type ToolRoutingInput = {
-  sessionId: string;
+  userId: string;
   message: string;
   envelope?: IntentEnvelope;
   toolPending: ToolPendingMap;
@@ -66,7 +66,7 @@ export class ToolRoutingService {
     input: ToolRoutingInput,
   ): Promise<ToolRoutingResult | null> {
     const {
-      sessionId,
+      userId,
       message,
       envelope,
       toolPending,
@@ -114,14 +114,14 @@ export class ToolRoutingService {
       envelope?.intent === 'morning_briefing' ||
       envelope?.intent === 'evening_wind_down';
 
-    if (needsGoogleStatus && sessionId && replyBox.value === null) {
+    if (needsGoogleStatus && userId && replyBox.value === null) {
       resolvedGoogleConnected =
         googleConnected !== undefined
           ? googleConnected
-          : await this.googleOAuthService.isConnected(sessionId);
+          : await this.googleOAuthService.isConnected(userId);
     }
 
-    if (isGoogleIntent && sessionId && replyBox.value === null) {
+    if (isGoogleIntent && userId && replyBox.value === null) {
       if (!resolvedGoogleConnected) {
         const isEmailIntent =
           envelope?.intent === 'email_draft' ||
@@ -149,7 +149,7 @@ export class ToolRoutingService {
 
         if (envelope?.intent === 'email_draft') {
           await this.pendingRequestService.clearPending(
-            sessionId,
+            userId,
             'email_draft',
           );
         }
@@ -159,7 +159,7 @@ export class ToolRoutingService {
     if (isEmailSendPending && replyBox.value === null) {
       if (envelope) {
         const routed = await this.toolOrchestrator.tryLlmRoutedEmail(
-          sessionId,
+          userId,
           message,
           envelope,
           conversationId,
@@ -171,7 +171,7 @@ export class ToolRoutingService {
       if (replyBox.value === null) {
         const pendingSend =
           await this.toolOrchestrator.handlePendingEmailSendTurn(
-            sessionId,
+            userId,
             message,
             envelope,
           );
@@ -192,7 +192,7 @@ export class ToolRoutingService {
     ) {
       take(
         await this.toolOrchestrator.handleEmailDraftIntent(
-          sessionId,
+          userId,
           message,
           envelope,
           conversationId,
@@ -202,7 +202,7 @@ export class ToolRoutingService {
 
     if (hasCalendarPending(toolPending) && replyBox.value === null) {
       const pending = await this.toolOrchestrator.tryHandle(
-        sessionId,
+        userId,
         message,
         envelope,
       );
@@ -224,14 +224,14 @@ export class ToolRoutingService {
         case 'web_search': {
           const searchResult =
             await this.toolOrchestrator.handleWebSearchIntent(
-              sessionId,
+              userId,
               message,
               envelope,
               onChunk,
               { location: storedLocation, timeZone: sessionTz },
             );
           if (searchResult.kind === 'needs_location') {
-            await this.sessionPreferences.setPendingAction(sessionId, {
+            await this.sessionPreferences.setPendingAction(userId, {
               type: 'web_search_missing_location',
               message,
               envelope,
@@ -246,7 +246,7 @@ export class ToolRoutingService {
         case 'calendar_list': {
           take(
             await this.toolOrchestrator.handleCalendarListIntent(
-              sessionId,
+              userId,
               envelope,
             ),
           );
@@ -255,7 +255,7 @@ export class ToolRoutingService {
         case 'morning_briefing': {
           take(
             await this.toolOrchestrator.handleMorningBriefingIntent(
-              sessionId,
+              userId,
               sessionTz,
               storedLocation,
               Boolean(resolvedGoogleConnected),
@@ -266,7 +266,7 @@ export class ToolRoutingService {
         case 'evening_wind_down': {
           take(
             await this.toolOrchestrator.handleEveningWindDownIntent(
-              sessionId,
+              userId,
               sessionTz,
               storedLocation,
               Boolean(resolvedGoogleConnected),
@@ -277,7 +277,7 @@ export class ToolRoutingService {
         case 'weekly_review': {
           take(
             await this.toolOrchestrator.handleWeeklyReviewIntent(
-              sessionId,
+              userId,
               sessionTz,
             ),
           );
@@ -286,7 +286,7 @@ export class ToolRoutingService {
         case 'writing_desk_save': {
           take(
             await this.toolOrchestrator.handleWritingDeskSaveIntent(
-              sessionId,
+              userId,
               message,
               envelope,
             ),
@@ -296,7 +296,7 @@ export class ToolRoutingService {
         case 'writing_desk_list': {
           take(
             await this.toolOrchestrator.handleWritingDeskListIntent(
-              sessionId,
+              userId,
             ),
           );
           break;
@@ -304,7 +304,7 @@ export class ToolRoutingService {
         case 'calendar_create': {
           take(
             await this.toolOrchestrator.handleCalendarCreateIntent(
-              sessionId,
+              userId,
               message,
               envelope,
             ),
@@ -315,7 +315,7 @@ export class ToolRoutingService {
         case 'calendar_delete': {
           take(
             await this.toolOrchestrator.handleCalendarMutationIntent(
-              sessionId,
+              userId,
               message,
               envelope,
             ),
@@ -326,7 +326,7 @@ export class ToolRoutingService {
           if (!isEmailSendPending) {
             take(
               await this.toolOrchestrator.handleEmailDraftIntent(
-                sessionId,
+                userId,
                 message,
                 envelope,
                 conversationId,
@@ -340,7 +340,7 @@ export class ToolRoutingService {
           if (envelope) {
             take(
               await this.toolOrchestrator.handleEmailDraftFollowUp(
-                sessionId,
+                userId,
                 message,
                 envelope,
                 conversationId,
@@ -364,7 +364,7 @@ export class ToolRoutingService {
 
     if (replyBox.value === null && !isChatLikeIntent) {
       const fallback = await this.toolOrchestrator.tryHandle(
-        sessionId,
+        userId,
         message,
         envelope,
       );

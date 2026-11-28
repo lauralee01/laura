@@ -33,9 +33,9 @@ export class WritingDeskService implements OnModuleDestroy {
     await this.pool.end().catch(() => undefined);
   }
 
-  async listDrafts(sessionId: string): Promise<WritingDraftSummary[]> {
-    const sid = sessionId.trim();
-    if (!sid) {
+  async listDrafts(userId: string): Promise<WritingDraftSummary[]> {
+    const uid = userId.trim();
+    if (!uid) {
       return [];
     }
 
@@ -52,7 +52,7 @@ export class WritingDeskService implements OnModuleDestroy {
       WHERE session_id = $1
       ORDER BY updated_at DESC, id DESC;
       `,
-      [sid],
+      [uid],
     );
 
     return res.rows.map((row) => ({
@@ -65,11 +65,11 @@ export class WritingDeskService implements OnModuleDestroy {
   }
 
   async getDraft(
-    sessionId: string,
+    userId: string,
     id: number,
   ): Promise<WritingDraft | null> {
-    const sid = sessionId.trim();
-    if (!sid || !Number.isFinite(id) || id <= 0) {
+    const uid = userId.trim();
+    if (!uid || !Number.isFinite(id) || id <= 0) {
       return null;
     }
 
@@ -80,7 +80,7 @@ export class WritingDeskService implements OnModuleDestroy {
       WHERE id = $1 AND session_id = $2
       LIMIT 1;
       `,
-      [id, sid],
+      [id, uid],
     );
 
     const row = res.rows[0];
@@ -88,14 +88,14 @@ export class WritingDeskService implements OnModuleDestroy {
   }
 
   async createDraft(
-    sessionId: string,
+    userId: string,
     input: { title: string; body: string; tone?: string | null },
   ): Promise<WritingDraft> {
-    const sid = sessionId.trim();
+    const uid = userId.trim();
     const title = input.title.trim() || 'Untitled draft';
     const body = input.body.trim();
-    if (!sid) {
-      throw new Error('sessionId is required');
+    if (!uid) {
+      throw new Error('userId is required');
     }
     if (!body) {
       throw new Error('body must not be empty');
@@ -109,18 +109,18 @@ export class WritingDeskService implements OnModuleDestroy {
       VALUES ($1, $2, $3, $4)
       RETURNING id, title, body, tone, versions, created_at, updated_at;
       `,
-      [sid, title, body, tone],
+      [uid, title, body, tone],
     );
 
     return mapDraft(res.rows[0]);
   }
 
   async updateDraft(
-    sessionId: string,
+    userId: string,
     id: number,
     input: { title?: string; body?: string; tone?: string | null },
   ): Promise<WritingDraft | null> {
-    const existing = await this.getDraft(sessionId, id);
+    const existing = await this.getDraft(userId, id);
     if (!existing) {
       return null;
     }
@@ -164,7 +164,7 @@ export class WritingDeskService implements OnModuleDestroy {
       `,
       [
         id,
-        sessionId.trim(),
+        userId.trim(),
         nextTitle,
         nextBody,
         nextTone,
@@ -176,9 +176,9 @@ export class WritingDeskService implements OnModuleDestroy {
     return row ? mapDraft(row) : null;
   }
 
-  async deleteDraft(sessionId: string, id: number): Promise<boolean> {
-    const sid = sessionId.trim();
-    if (!sid || !Number.isFinite(id) || id <= 0) {
+  async deleteDraft(userId: string, id: number): Promise<boolean> {
+    const uid = userId.trim();
+    if (!uid || !Number.isFinite(id) || id <= 0) {
       return false;
     }
 
@@ -187,7 +187,7 @@ export class WritingDeskService implements OnModuleDestroy {
       DELETE FROM writing_drafts
       WHERE id = $1 AND session_id = $2;
       `,
-      [id, sid],
+      [id, uid],
     );
 
     return (res.rowCount ?? 0) > 0;

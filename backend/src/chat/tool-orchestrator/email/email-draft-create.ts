@@ -19,10 +19,10 @@ export type EmailDraftCreateDeps = {
 
 export async function rememberDraft(
   deps: Pick<EmailDraftCreateDeps, 'sessionPreferences'>,
-  sessionId: string,
+  userId: string,
   draft: Pick<LastEmailDraft, 'draftId' | 'recipients' | 'subject' | 'body'>,
 ): Promise<void> {
-  await deps.sessionPreferences.setLastEmailDraft(sessionId, {
+  await deps.sessionPreferences.setLastEmailDraft(userId, {
     draftId: draft.draftId,
     recipients: draft.recipients,
     subject: draft.subject,
@@ -32,7 +32,7 @@ export async function rememberDraft(
 
 export async function createGmailDraft(
   deps: EmailDraftCreateDeps,
-  sessionId: string,
+  userId: string,
   originalMessage: string,
   args: CreateGmailDraftArgs,
   conversationId?: string,
@@ -40,7 +40,7 @@ export async function createGmailDraft(
   try {
     if (args.recipientName && args.recipients[0]) {
       await deps.sessionPreferences.upsertEmailContact(
-        sessionId,
+        userId,
         conversationId,
         args.recipientName,
         args.recipients[0],
@@ -48,14 +48,14 @@ export async function createGmailDraft(
     }
 
     const draft = await deps.emailService.draftEmail({
-      sessionId,
+      userId,
       recipients: args.recipients,
       subject: args.subject,
       tone: args.tone,
       context: args.context,
     });
 
-    await rememberDraft(deps, sessionId, {
+    await rememberDraft(deps, userId, {
       draftId: draft.draftId,
       recipients: draft.recipients,
       subject: draft.subject,
@@ -63,7 +63,7 @@ export async function createGmailDraft(
     });
 
     await deps.pendingRequestService.setPending<PendingEmailSendPayload>(
-      sessionId,
+      userId,
       {
         actionType: 'email_send',
         originalMessage,

@@ -22,7 +22,7 @@ export class WeeklyReviewHandler {
   ) {}
 
   async handleWeeklyReview(
-    sessionId: string,
+    userId: string,
     sessionTz: string | null,
   ): Promise<string> {
     const timeZone = resolveSessionTimeZone(sessionTz);
@@ -31,8 +31,8 @@ export class WeeklyReviewHandler {
     const weekStart = new Date(now.getTime() - WEEK_MS);
 
     const [chatSection, memorySection] = await Promise.all([
-      this.buildChatSection(sessionId, weekStart),
-      this.buildMemorySection(sessionId, now),
+      this.buildChatSection(userId, weekStart),
+      this.buildMemorySection(userId, now),
     ]);
 
     const sections: string[] = [
@@ -63,11 +63,11 @@ export class WeeklyReviewHandler {
   }
 
   private async buildChatSection(
-    sessionId: string,
+    userId: string,
     weekStart: Date,
   ): Promise<string> {
     try {
-      const conversations = await this.chatHistory.listConversations(sessionId);
+      const conversations = await this.chatHistory.listConversations(userId);
       const recent = conversations
         .filter((c) => new Date(c.updatedAt).getTime() >= weekStart.getTime())
         .slice(0, MAX_CHAT_LINES);
@@ -92,15 +92,15 @@ export class WeeklyReviewHandler {
   }
 
   private async buildMemorySection(
-    sessionId: string,
+    userId: string,
     now: Date,
   ): Promise<string> {
     try {
       const [listed, searched] = await Promise.all([
-        this.memoryService.listMemories(sessionId),
+        this.memoryService.listMemories(userId),
         searchOpenLoopMemories(
           this.memoryService,
-          sessionId,
+          userId,
           MAX_MEMORY_LINES,
         ),
       ]);

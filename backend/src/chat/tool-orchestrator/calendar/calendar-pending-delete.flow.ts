@@ -22,14 +22,14 @@ export class CalendarPendingDeleteFlow {
   ) { }
 
   async handle(
-    sessionId: string,
+    userId: string,
     message: string,
     pendingDelete: PendingRequest<PendingCalendarDeletePayload>,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     if (envelope?.intent === 'pending_cancel') {
       await this.pendingRequestService.clearPending(
-        sessionId,
+        userId,
         'calendar_delete',
       );
       return (
@@ -56,7 +56,7 @@ export class CalendarPendingDeleteFlow {
       }
 
       await this.pendingRequestService.setPending<PendingCalendarDeletePayload>(
-        sessionId,
+        userId,
         {
           actionType: 'calendar_delete',
           originalMessage: pendingDelete.originalMessage,
@@ -83,12 +83,12 @@ export class CalendarPendingDeleteFlow {
     if (envelope?.intent === 'pending_confirm') {
       try {
         await this.calendarService.deleteEvent(
-          sessionId,
+          userId,
           p.calendarId,
           p.eventId,
         );
         await this.pendingRequestService.clearPending(
-          sessionId,
+          userId,
           'calendar_delete',
         );
         return toolOk(

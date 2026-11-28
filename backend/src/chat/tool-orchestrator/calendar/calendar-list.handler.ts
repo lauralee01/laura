@@ -63,20 +63,20 @@ export class CalendarListHandler {
   ) { }
 
   async handleCalendarListIntent(
-    sessionId: string,
+    userId: string,
     envelope?: IntentEnvelope,
   ): Promise<string> {
     try {
       const listRequest = buildListRequestFromEnvelope(envelope);
 
       const timeZone = await this.timezoneService.resolveTimeZone(
-        sessionId,
+        userId,
         envelope,
       );
 
       if (!timeZone) {
         await this.pendingRequestService.setPending<PendingCalendarListPayload>(
-          sessionId,
+          userId,
           {
             actionType: 'calendar_list',
             originalMessage: envelope?.intent ?? 'calendar_list',
@@ -122,7 +122,7 @@ export class CalendarListHandler {
           : undefined;
 
       const events = await this.calendarService.listEvents({
-        sessionId,
+        userId,
         timeZone,
         start: startLocal,
         end: endLocal,
@@ -146,7 +146,7 @@ export class CalendarListHandler {
   }
 
   async completeListAfterTimezone(
-    sessionId: string,
+    userId: string,
     timeZone: string,
     payload: PendingCalendarListPayload,
   ): Promise<string> {
@@ -163,7 +163,7 @@ export class CalendarListHandler {
           : undefined;
 
       const events = await this.calendarService.listEvents({
-        sessionId,
+        userId,
         timeZone,
         start: startLocal,
         end: endLocal,

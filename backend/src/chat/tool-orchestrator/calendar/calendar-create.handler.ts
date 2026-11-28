@@ -36,9 +36,9 @@ export class CalendarCreateHandler {
     private readonly sessionPreferences: SessionPreferencesService,
   ) { }
 
-  private async defaultMeetingMinutes(sessionId: string): Promise<number> {
+  private async defaultMeetingMinutes(userId: string): Promise<number> {
     try {
-      const prefs = await this.sessionPreferences.getSessionPrefs(sessionId);
+      const prefs = await this.sessionPreferences.getSessionPrefs(userId);
       return prefs.defaultMeetingMinutes || DEFAULT_MEETING_MINUTES;
     } catch {
       return DEFAULT_MEETING_MINUTES;
@@ -74,14 +74,14 @@ export class CalendarCreateHandler {
   }
 
   async handleCalendarCreateIntent(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     try {
       const pending =
         await this.pendingRequestService.getPending<PendingCalendarCreatePayload>(
-          sessionId,
+          userId,
           'calendar_create',
         );
 
@@ -90,13 +90,13 @@ export class CalendarCreateHandler {
         : message;
 
       const timeZone = await this.timezoneService.resolveTimeZone(
-        sessionId,
+        userId,
         envelope,
       );
 
       if (!timeZone) {
         await this.pendingRequestService.setPending<PendingCalendarCreatePayload>(
-          sessionId,
+          userId,
           {
             actionType: 'calendar_create',
             originalMessage: baseMessage,
@@ -113,7 +113,7 @@ export class CalendarCreateHandler {
         baseMessage,
         timeZone,
         slotHintsFromEnvelope(envelope),
-        await this.defaultMeetingMinutes(sessionId),
+        await this.defaultMeetingMinutes(userId),
       );
 
       if (
@@ -133,7 +133,7 @@ export class CalendarCreateHandler {
         }
 
         await this.pendingRequestService.setPending<PendingCalendarCreatePayload>(
-          sessionId,
+          userId,
           {
             actionType: 'calendar_create',
             originalMessage: baseMessage,
@@ -154,7 +154,7 @@ export class CalendarCreateHandler {
       }
 
       const event = await this.calendarService.createEvent({
-        sessionId,
+        userId,
         title: args.title,
         start: args.start,
         end: args.end,
@@ -163,7 +163,7 @@ export class CalendarCreateHandler {
         timeZone,
       });
 
-      await this.pendingRequestService.clearPending(sessionId, 'calendar_create');
+      await this.pendingRequestService.clearPending(userId, 'calendar_create');
 
       return this.formatCalendarCreateSuccess({
         title: event.title,
@@ -179,7 +179,7 @@ export class CalendarCreateHandler {
   }
 
   async completeCreateAfterTimezone(
-    sessionId: string,
+    userId: string,
     timeZone: string,
     originalMessage: string,
   ): Promise<ToolReplyInput> {
@@ -189,11 +189,11 @@ export class CalendarCreateHandler {
         originalMessage,
         timeZone,
         undefined,
-        await this.defaultMeetingMinutes(sessionId),
+        await this.defaultMeetingMinutes(userId),
       );
       if (!args || !args.title?.trim() || !args.start?.trim() || !args.end?.trim()) {
         await this.pendingRequestService.setPending<PendingCalendarCreatePayload>(
-          sessionId,
+          userId,
           {
             actionType: 'calendar_create',
             originalMessage,
@@ -218,7 +218,7 @@ export class CalendarCreateHandler {
       }
 
       const event = await this.calendarService.createEvent({
-        sessionId,
+        userId,
         title: args.title,
         start: args.start,
         end: args.end,
@@ -226,7 +226,7 @@ export class CalendarCreateHandler {
         reminderMinutesBefore: args.reminderMinutesBefore,
         timeZone,
       });
-      await this.pendingRequestService.clearPending(sessionId, 'calendar_create');
+      await this.pendingRequestService.clearPending(userId, 'calendar_create');
       return this.formatCalendarCreateSuccess({
         title: event.title,
         start: args.start,

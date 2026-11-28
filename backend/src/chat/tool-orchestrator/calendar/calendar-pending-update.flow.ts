@@ -24,14 +24,14 @@ export class CalendarPendingUpdateFlow {
   ) { }
 
   async handle(
-    sessionId: string,
+    userId: string,
     message: string,
     pendingUpdate: PendingRequest<PendingCalendarUpdatePayload>,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     if (envelope?.intent === 'pending_cancel') {
       await this.pendingRequestService.clearPending(
-        sessionId,
+        userId,
         'calendar_update',
       );
       return 'Okay — I won’t update anything.';
@@ -75,7 +75,7 @@ export class CalendarPendingUpdateFlow {
       }
 
       const result = await applyCalendarUpdate({
-        sessionId,
+        userId,
         calendarService: this.calendarService,
         calendarId: pendingUpdatePayload.calendarId,
         eventId: pendingUpdatePayload.eventId,
@@ -91,7 +91,7 @@ export class CalendarPendingUpdateFlow {
 
       if (result.ok) {
         await this.pendingRequestService.clearPending(
-          sessionId,
+          userId,
           'calendar_update',
         );
         return { text: result.text, receipt: result.receipt };
@@ -180,7 +180,7 @@ export class CalendarPendingUpdateFlow {
 
     if (updateDetailsAreStillMissing) {
       await this.pendingRequestService.setPending<PendingCalendarUpdatePayload>(
-        sessionId,
+        userId,
         {
           actionType: 'calendar_update',
           originalMessage: pendingUpdate.originalMessage,
@@ -207,7 +207,7 @@ export class CalendarPendingUpdateFlow {
     }
 
     const result = await applyCalendarUpdate({
-      sessionId,
+      userId,
       calendarService: this.calendarService,
       calendarId: selectedCalendarEvent.calendarId,
       eventId: selectedCalendarEvent.eventId,
@@ -223,7 +223,7 @@ export class CalendarPendingUpdateFlow {
 
     if (result.ok) {
       await this.pendingRequestService.clearPending(
-        sessionId,
+        userId,
         'calendar_update',
       );
       return { text: result.text, receipt: result.receipt };

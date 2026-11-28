@@ -9,7 +9,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
-import { getSessionId } from '../../common/session/session.util';
+import { getUserId } from '../../common/user/user-id';
 import { GoogleOAuthService } from './google-oauth.service';
 
 @Controller('integrations/google')
@@ -21,12 +21,12 @@ export class GoogleOAuthController {
 
   /**
    * JSON endpoint the frontend calls (with credentials) before redirecting the user to Google.
-   * Session id comes from the HttpOnly cookie set by SessionCookieMiddleware.
+   * User id comes from the request (see getUserId).
    */
   @Get('start')
   async start(@Req() req: Request) {
-    const sessionId = getSessionId(req);
-    const url = await this.googleOAuth.createAuthorizationUrl(sessionId);
+    const userId = getUserId(req);
+    const url = await this.googleOAuth.createAuthorizationUrl(userId);
     return { url };
   }
 
@@ -72,8 +72,8 @@ export class GoogleOAuthController {
    */
   @Get('status')
   async status(@Req() req: Request) {
-    const sessionId = getSessionId(req);
-    const connected = await this.googleOAuth.isConnected(sessionId);
+    const userId = getUserId(req);
+    const connected = await this.googleOAuth.isConnected(userId);
     return { connected };
   }
 

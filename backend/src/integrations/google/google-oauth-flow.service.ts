@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { GoogleOAuthConfigService } from './google-oauth-config.service';
 import { GoogleOAuthPersistenceService } from './google-oauth-persistence.service';
 import { exchangeAuthorizationCodeForTokens } from './google-oauth-token-http';
-import { sessionFingerprint as fingerprintSession, tryHost } from './google-oauth.utils';
+import { userFingerprint as fingerprintUser, tryHost } from './google-oauth.utils';
 
 /**
  * OAuth consent URL construction and callback handling (code → tokens).
@@ -16,23 +16,23 @@ export class GoogleOAuthFlowService {
     private readonly persistence: GoogleOAuthPersistenceService,
   ) {}
 
-  async createAuthorizationUrl(sessionId: string): Promise<string> {
+  async createAuthorizationUrl(userId: string): Promise<string> {
     this.config.assertConfigured();
 
-    const sid = sessionId.trim();
-    if (!sid) {
-      throw new BadRequestException('sessionId is required');
+    const uid = userId.trim();
+    if (!uid) {
+      throw new BadRequestException('userId is required');
     }
 
     const { clientId, redirectUri } = this.config.getClientSecrets();
     const scopes = this.config.getScopes();
 
     await this.persistence.deleteExpiredOAuthStates();
-    const { state, expiresAt } = await this.persistence.insertOAuthState(sid);
+    const { state, expiresAt } = await this.persistence.insertOAuthState(uid);
 
-    const fp = fingerprintSession(sid);
+    const fp = fingerprintUser(uid);
     this.logger.log(
-      `[OAuth] start → Google consent session=${fp} statePrefix=${state.slice(0, 8)}… stateExpiresAt=${expiresAt.toISOString()} redirectHost=${tryHost(redirectUri)}`,
+      `[OAuth] start → Google consent user=${fp} statePrefix=${state.slice(0, 8)}… stateExpiresAt=${expiresAt.toISOString()} redirectHost=${tryHost(redirectUri)}`,
     );
 
     const params = new URLSearchParams({
@@ -53,7 +53,7 @@ export class GoogleOAuthFlowService {
     code: string | undefined,
     state: string | undefined,
     oauthError: string | undefined,
-  ): Promise<{ sessionId: string }> {
+  ): Promise<{ userId: string }> {
     this.config.assertConfigured();
 
     this.logger.log(
@@ -71,16 +71,16 @@ export class GoogleOAuthFlowService {
       throw new BadRequestException('Missing code or state');
     }
 
-    const sessionId = await this.persistence.consumeOAuthState(state.trim());
-    if (!sessionId) {
+    const userId = await this.persistence.consumeOAuthState(state.trim());
+    if (!userId) {
       this.logger.warn(
         `[OAuth] invalid or expired state statePrefix=${state.trim().slice(0, 8)}…`,
       );
       throw new BadRequestException('Invalid or expired OAuth state');
     }
 
-    const fp = fingerprintSession(sessionId);
-    this.logger.log(`[OAuth] state OK, exchanging code session=${fp}`);
+    const fp = fingerprintUser(userId);
+    this.logger.log(`[OAuth] state OK, exchanging code user=${fp}`);
 
     const { clientId, clientSecret, redirectUri } = this.config.getClientSecrets();
 
@@ -90,12 +90,12 @@ export class GoogleOAuthFlowService {
       clientSecret,
       redirectUri,
     });
-    await this.persistence.upsertTokens(sessionId, tokens);
+    await this.persistence.upsertTokens(userId, tokens);
 
     this.logger.log(
-      `[OAuth] flow complete session=${fp} — user can return to app`,
+      `[OAuth] flow complete user=${fp} — user can return to app`,
     );
 
-    return { sessionId };
+    return { userId };
   }
 }

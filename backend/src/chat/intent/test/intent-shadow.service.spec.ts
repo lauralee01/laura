@@ -44,7 +44,7 @@ describe('IntentShadowService', () => {
     process.env.NODE_ENV = 'development';
 
     await service.maybeLogLlmIntent({
-      sessionId: 's1',
+      userId: 's1',
       message: 'hi',
     });
     expect(classify).toHaveBeenCalledTimes(1);
@@ -55,7 +55,7 @@ describe('IntentShadowService', () => {
     process.env.NODE_ENV = 'development';
 
     await service.maybeLogLlmIntent({
-      sessionId: 's1',
+      userId: 's1',
       message: 'hi',
     });
     expect(classify).not.toHaveBeenCalled();
@@ -66,7 +66,7 @@ describe('IntentShadowService', () => {
     process.env.NODE_ENV = 'development';
 
     await service.maybeLogLlmIntent({
-      sessionId: 's1',
+      userId: 's1',
       message: 'hi',
       skipDuplicateClassify: true,
     });
@@ -78,7 +78,7 @@ describe('IntentShadowService', () => {
     process.env.NODE_ENV = 'development';
 
     await service.maybeLogLlmIntent({
-      sessionId: 's1',
+      userId: 's1',
       message: 'hi',
       precomputedEnvelope: {
         version: 1,

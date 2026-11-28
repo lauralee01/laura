@@ -33,19 +33,19 @@ export class AccountabilityNudgeService {
    * Marks the suggestion as shown when returned.
    */
   async getSuggestion(
-    sessionId: string,
+    userId: string,
   ): Promise<AccountabilityNudgeSuggestion | null> {
-    const sid = sessionId.trim();
-    if (!sid) {
+    const uid = userId.trim();
+    if (!uid) {
       return null;
     }
 
-    const prior = await this.sessionPreferences.getAccountabilityNudge(sid);
+    const prior = await this.sessionPreferences.getAccountabilityNudge(uid);
     if (prior && Date.now() - prior.shownAt < COOLDOWN_MS) {
       return null;
     }
 
-    const hits = await searchOpenLoopMemories(this.memoryService, sid, 5);
+    const hits = await searchOpenLoopMemories(this.memoryService, uid, 5);
     const candidate = hits.find((h) => isActionableHit(h));
     if (!candidate) {
       return null;
@@ -54,7 +54,7 @@ export class AccountabilityNudgeService {
     const suggestion = buildSuggestion(candidate.id, candidate.content);
 
     try {
-      await this.sessionPreferences.setAccountabilityNudge(sid, {
+      await this.sessionPreferences.setAccountabilityNudge(uid, {
         memoryId: suggestion.memoryId,
         shownAt: Date.now(),
       });

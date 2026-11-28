@@ -20,7 +20,7 @@ export class IntentShadowService {
   }
 
   async maybeLogLlmIntent(input: {
-    sessionId: string;
+    userId: string;
     message: string;
     pendingHint?: string;
     sessionTimeZone?: string;
@@ -51,7 +51,7 @@ export class IntentShadowService {
         }));
       this.logger.debug(
         `[intent-classify] ${JSON.stringify({
-          sessionId: input.sessionId,
+          userId: input.userId,
           intent: envelope.intent,
           confidence: envelope.confidence,
           missingSlots: envelope.missingSlots,

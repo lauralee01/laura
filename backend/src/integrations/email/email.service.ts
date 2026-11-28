@@ -4,7 +4,7 @@ import { LlmService } from '../../llm/llm.service';
 import { GoogleOAuthService } from '../google/google-oauth.service';
 
 export type DraftEmailInput = {
-  sessionId?: string;
+  userId?: string;
   recipients: string[];
   subject?: string;
   tone?: string;
@@ -24,7 +24,7 @@ export type SendDraftOutput = {
 };
 
 export type ReviseDraftEmailInput = {
-  sessionId: string;
+  userId: string;
   draftId: string;
   recipients: string[];
   currentSubject: string;
@@ -63,14 +63,14 @@ export class EmailService {
     const subject = composed.subject;
     const body = composed.body;
 
-    const sessionId = input.sessionId?.trim();
-    if (!sessionId) {
+    const userId = input.userId?.trim();
+    if (!userId) {
       throw new BadRequestException(
-        'sessionId is required to create a Gmail draft.',
+        'userId is required to create a Gmail draft.',
       );
     }
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sessionId);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(userId);
     const gmail = google.gmail({ version: 'v1', auth });
 
     const raw = this.encodeRfc822PlainText({
@@ -108,13 +108,13 @@ export class EmailService {
    * Requires the same OAuth session used to create the draft.
    */
   async sendDraft(
-    sessionId: string,
+    userId: string,
     draftId: string,
   ): Promise<SendDraftOutput> {
-    const sid = sessionId?.trim();
-    if (!sid) {
+    const uid = userId?.trim();
+    if (!uid) {
       throw new BadRequestException(
-        'sessionId is required to send a Gmail draft.',
+        'userId is required to send a Gmail draft.',
       );
     }
     const id = draftId?.trim();
@@ -122,7 +122,7 @@ export class EmailService {
       throw new BadRequestException('draftId is required to send.');
     }
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sid);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(uid);
     const gmail = google.gmail({ version: 'v1', auth });
 
     try {
@@ -144,11 +144,11 @@ export class EmailService {
   /**
    * Deletes an existing Gmail draft (`users.drafts.delete`).
    */
-  async deleteDraft(sessionId: string, draftId: string): Promise<void> {
-    const sid = sessionId?.trim();
-    if (!sid) {
+  async deleteDraft(userId: string, draftId: string): Promise<void> {
+    const uid = userId?.trim();
+    if (!uid) {
       throw new BadRequestException(
-        'sessionId is required to delete a Gmail draft.',
+        'userId is required to delete a Gmail draft.',
       );
     }
     const id = draftId?.trim();
@@ -156,7 +156,7 @@ export class EmailService {
       throw new BadRequestException('draftId is required to delete.');
     }
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sid);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(uid);
     const gmail = google.gmail({ version: 'v1', auth });
 
     try {
@@ -183,10 +183,10 @@ export class EmailService {
     if (!draftId) {
       throw new BadRequestException('draftId is required to revise a draft.');
     }
-    const sessionId = input.sessionId?.trim();
-    if (!sessionId) {
+    const userId = input.userId?.trim();
+    if (!userId) {
       throw new BadRequestException(
-        'sessionId is required to update a Gmail draft.',
+        'userId is required to update a Gmail draft.',
       );
     }
     const recipients = input.recipients.map((r) => r.trim()).filter((r) => r);
@@ -208,7 +208,7 @@ export class EmailService {
     const subject = composed.subject;
     const body = composed.body;
 
-    const auth = await this.googleOAuth.getOAuth2ClientForSession(sessionId);
+    const auth = await this.googleOAuth.getOAuth2ClientForUser(userId);
     const gmail = google.gmail({ version: 'v1', auth });
 
     const raw = this.encodeRfc822PlainText({

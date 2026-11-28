@@ -29,12 +29,12 @@ export class ToolPendingFlowService {
   ) { }
 
   async tryHandle(
-    sessionId: string,
+    userId: string,
     message: string,
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput | null> {
     const pendingEmail = await this.emailTools.handlePendingEmailSendTurn(
-      sessionId,
+      userId,
       message,
       envelope,
     );
@@ -42,21 +42,21 @@ export class ToolPendingFlowService {
 
     const pendingCreate =
       await this.pendingRequestService.getPending<PendingCalendarCreatePayload>(
-        sessionId,
+        userId,
         'calendar_create',
       );
 
     if (pendingCreate && envelope?.intent !== 'set_timezone') {
       if (envelope?.intent === 'pending_cancel') {
         await this.pendingRequestService.clearPending(
-          sessionId,
+          userId,
           'calendar_create',
         );
         return 'No problem — I won’t add that to your calendar.';
       }
 
       return this.calendarCreateHandler.handleCalendarCreateIntent(
-        sessionId,
+        userId,
         message,
         envelope,
       );
@@ -64,12 +64,12 @@ export class ToolPendingFlowService {
 
     const pendingDelete =
       await this.pendingRequestService.getPending<PendingCalendarDeletePayload>(
-        sessionId,
+        userId,
         'calendar_delete',
       );
     if (pendingDelete) {
       return this.calendarPendingDelete.handle(
-        sessionId,
+        userId,
         message,
         pendingDelete,
         envelope,
@@ -78,18 +78,18 @@ export class ToolPendingFlowService {
 
     const pendingUpdate =
       await this.pendingRequestService.getPending<PendingCalendarUpdatePayload>(
-        sessionId,
+        userId,
         'calendar_update',
       );
     if (pendingUpdate) {
       return this.calendarPendingUpdate.handle(
-        sessionId,
+        userId,
         message,
         pendingUpdate,
         envelope,
       );
     }
 
-    return this.calendarPendingTimezone.handle(sessionId, envelope);
+    return this.calendarPendingTimezone.handle(userId, envelope);
   }
 }

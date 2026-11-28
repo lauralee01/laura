@@ -15,7 +15,7 @@ import type {
 import { applyCalendarUpdate } from './calendar-apply-update';
 
 type MatchFlowDeps = {
-  sessionId: string;
+  userId: string;
   userMessage: string;
   timeZone: string;
   calendarService: CalendarService;
@@ -28,7 +28,7 @@ export async function continuePendingDetailsUpdate(
   extracted: CalendarMutationExtraction,
 ): Promise<ToolReplyInput> {
   const result = await applyCalendarUpdate({
-    sessionId: deps.sessionId,
+    userId: deps.userId,
     calendarService: deps.calendarService,
     calendarId: pending.calendarId,
     eventId: pending.eventId,
@@ -47,7 +47,7 @@ export async function continuePendingDetailsUpdate(
   }
 
   await deps.pendingRequestService.clearPending(
-    deps.sessionId,
+    deps.userId,
     'calendar_update',
   );
 
@@ -64,7 +64,7 @@ export async function handleUniqueMutationMatch(
 ): Promise<ToolReplyInput> {
   if (extracted.operation === 'delete') {
     await deps.pendingRequestService.setPending<PendingCalendarDeletePayload>(
-      deps.sessionId,
+      deps.userId,
       {
         actionType: 'calendar_delete',
         originalMessage: deps.userMessage,
@@ -97,7 +97,7 @@ export async function handleUniqueMutationMatch(
    */
   if (updateDetailsAreMissing) {
     await deps.pendingRequestService.setPending<PendingCalendarUpdatePayload>(
-      deps.sessionId,
+      deps.userId,
       {
         actionType: 'calendar_update',
         originalMessage: deps.userMessage,
@@ -125,7 +125,7 @@ export async function handleUniqueMutationMatch(
   }
 
   const result = await applyCalendarUpdate({
-    sessionId: deps.sessionId,
+    userId: deps.userId,
     calendarService: deps.calendarService,
     calendarId: matched.calendarId,
     eventId: matched.eventId,
@@ -172,7 +172,7 @@ export async function handleAmbiguousMutationMatches(
 
   if (extracted.operation === 'delete') {
     await deps.pendingRequestService.setPending<PendingCalendarDeletePayload>(
-      deps.sessionId,
+      deps.userId,
       {
         actionType: 'calendar_delete',
         originalMessage: deps.userMessage,
@@ -187,7 +187,7 @@ export async function handleAmbiguousMutationMatches(
     );
   } else {
     await deps.pendingRequestService.setPending<PendingCalendarUpdatePayload>(
-      deps.sessionId,
+      deps.userId,
       {
         actionType: 'calendar_update',
         originalMessage: deps.userMessage,
