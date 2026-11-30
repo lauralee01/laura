@@ -225,6 +225,28 @@ Enable the Gmail and Google Calendar APIs in Google Cloud, configure the Google 
 
 ---
 
+## 🧪 Tests
+
+Unit tests run without a database:
+
+```bash
+cd backend
+npm test
+```
+
+Integration tests run the real app against Postgres. They use their own database and clear its tables between tests, so they refuse to run against any database whose name doesn't contain `test`:
+
+```bash
+docker compose exec postgres createdb -U laura laura_test
+cd backend
+DATABASE_URL=postgres://laura:<your-password>@localhost:5432/laura_test npm run db:migrate
+DATABASE_URL=postgres://laura:<your-password>@localhost:5432/laura_test npm run test:e2e
+```
+
+GitHub Actions runs the same checks on every push (see `.github/workflows/ci.yml`).
+
+---
+
 ## 🚀 Deployment
 
 | Layer | Platform |
