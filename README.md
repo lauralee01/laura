@@ -18,8 +18,8 @@ Rather than simply generating text, Laura plans actions, remembers meaninful con
 - 📍 Location-aware search for nearby places and businesses
 - 💾 Long-term memory with semantic retrieval
 - 🧠 Selective memory retrieval to reduce unnecessary latency
-- 💬 Persistent conversations and session management
-- 🔐 Secure Google OAuth authentication
+- 💬 Persistent conversations, kept per account
+- 🔐 Email and password accounts, with Google connect for Gmail and Calendar
 - 🧩 Structured LLM outputs for reliable tool execution
 
 ---
@@ -47,7 +47,7 @@ Each message passes through a contextual intent-routing pipeline that decides wh
 User Message
       │
       ▼
-Recent Conversation + Session Context
+Recent Conversation + User Context
       │
       ▼
 LLM Intent Classification
@@ -215,13 +215,13 @@ Start:
 npm run dev
 ```
 
-Frontend runs on **http://localhost:3000**
+Frontend runs on **http://localhost:3000**. Create an account on the login page to start.
 
 ---
 
 ### 4. Google OAuth (Optional)
 
-Enable the Gmail and Google Calendar APIs in Google Cloud, configure the Google OAuth environment variables, and connect your Google account to allow Laura to securely access Gmail and Google Calendar.
+Enable the Gmail and Google Calendar APIs in Google Cloud, configure the Google OAuth environment variables, then sign in to Laura and connect your Google account to allow Laura to access Gmail and Google Calendar. Step-by-step: [`docs/oauth-google-setup.md`](docs/oauth-google-setup.md).
 
 ---
 
