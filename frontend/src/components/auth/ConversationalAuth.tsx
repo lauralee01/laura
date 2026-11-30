@@ -11,7 +11,6 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { IconSend } from '@/components/chat-ui/ChatIcons';
-import { GoogleMark } from '@/components/auth/GoogleMark';
 import {
   AuthApiError,
   checkEmail,
@@ -196,21 +195,6 @@ function enterSubmits(e: KeyboardEvent<HTMLInputElement>) {
   }
 }
 
-/** Google sign-in arrives in step 8. Shown now so the layout is final. */
-function GoogleButton() {
-  return (
-    <button
-      type="button"
-      disabled
-      title="Google sign-in is coming soon"
-      className="inline-flex cursor-not-allowed items-center gap-2 rounded-[var(--radius-md)] border border-border bg-surface-elevated/60 px-3 py-2 text-sm font-medium text-ink opacity-50"
-    >
-      <GoogleMark />
-      Or continue with Google
-    </button>
-  );
-}
-
 export function ConversationalAuth() {
   const router = useRouter();
   const [step, setStep] = useState<Step>('email');
@@ -250,7 +234,6 @@ export function ConversationalAuth() {
 
   const ready = readyStep === step;
   const isEmailStep = step === 'email' || step === 'emailRetry';
-  const showGoogle = isEmailStep || step === 'password';
 
   const onEmailSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -455,11 +438,6 @@ export function ConversationalAuth() {
               </p>
             ) : null}
 
-            {showGoogle ? (
-              <div className="mt-5">
-                <GoogleButton />
-              </div>
-            ) : null}
           </div>
         ) : null}
       </div>
