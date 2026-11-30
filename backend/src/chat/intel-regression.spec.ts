@@ -9,6 +9,7 @@ import { PendingRequestService } from './pending-request.service';
 import { UserPreferencesService } from './user-preferences.service';
 import { IntentShadowService, IntentRouterService } from './intent';
 import { GoogleOAuthService } from '../integrations/google/google-oauth.service';
+import { AuthService } from '../auth/auth.service';
 import { EmailToolHandler } from './tool-orchestrator/email/email-tool.handler';
 import { EmailService } from '../integrations/email/email.service';
 import { ToolRoutingService } from './tool-routing.service';
@@ -82,6 +83,14 @@ describe('chat pipeline intelligence regressions', () => {
         {
           provide: MemoryService,
           useValue: { searchMemories },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            getUser: jest
+              .fn()
+              .mockResolvedValue({ id: 'test-user', email: 'laura@example.com' }),
+          },
         },
         {
           provide: ToolOrchestratorService,

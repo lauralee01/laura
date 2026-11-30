@@ -30,6 +30,7 @@ import { UserPreferencesService } from './user-preferences.service';
 import { PendingRequestService } from './pending-request.service';
 import { IntentRouterService, IntentShadowService } from './intent';
 import { GoogleOAuthModule } from '../integrations/google/google-oauth.module';
+import { AuthModule } from '../auth/auth.module';
 import { ToolRoutingService } from './tool-routing.service';
 import { AccountabilityNudgeService } from './accountability-nudge.service';
 
@@ -42,6 +43,7 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
     CalendarModule,
     WebSearchModule,
     GoogleOAuthModule,
+    AuthModule,
   ],
   controllers: [ChatController],
   providers: [

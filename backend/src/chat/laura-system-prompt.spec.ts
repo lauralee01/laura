@@ -1,5 +1,27 @@
 import { buildLauraChatExtraContext, buildLauraSystemBasePrompt } from './laura-system-prompt';
 
+describe('laura system prompt — signed-in account', () => {
+  const base = {
+    userTimeZone: null,
+    storedLocation: null,
+    memories: [],
+  };
+
+  it('tells the model which account it is talking to', () => {
+    const extra = buildLauraChatExtraContext({
+      ...base,
+      accountEmail: 'laura@example.com',
+    });
+    expect(extra).toMatch(/signed in to Laura as laura@example\.com/);
+    expect(extra).toMatch(/Do not repeat their email address unless they ask/);
+  });
+
+  it('adds nothing when no account is known', () => {
+    const extra = buildLauraChatExtraContext({ ...base, accountEmail: null });
+    expect(extra).not.toMatch(/signed in to Laura/);
+  });
+});
+
 describe('laura system prompt — reminder / todo honesty', () => {
   it('forbids inventing todos or reminders without a calendar tool', () => {
     const base = buildLauraSystemBasePrompt('warm');

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { LlmChatTurn, LlmService } from '../llm/llm.service';
 import { MemoryService } from '../memory/memory.service';
 import { GoogleOAuthService } from '../integrations/google/google-oauth.service';
+import { AuthService } from '../auth/auth.service';
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
 import { PendingRequestService } from './pending-request.service';
@@ -64,6 +65,7 @@ export class ChatService {
     private readonly intentShadowService: IntentShadowService,
     private readonly intentRouter: IntentRouterService,
     private readonly googleOAuthService: GoogleOAuthService,
+    private readonly auth: AuthService,
   ) { }
 
   async replyTo(
@@ -102,7 +104,7 @@ export class ChatService {
      * (tz, location, pending JSON). Tools are pruned in-memory from that row.
      */
     const bootstrapStart = performance.now();
-    const [dbConversationId, getPreferences] = await Promise.all([
+    const [dbConversationId, getPreferences, account] = await Promise.all([
       this.chatHistoryService.ensureConversation(userId, conversationId),
       userId
         ? this.userPreferences.getChatBootstrap(userId)
@@ -115,7 +117,12 @@ export class ChatService {
             writingDesk: null,
             tools: {} as ToolPendingMap,
           }),
+      // Lets Laura say who she is talking to. A failed lookup should not block the chat.
+      userId
+        ? this.auth.getUser(userId).catch(() => null)
+        : Promise.resolve(null),
     ]);
+    const accountEmail = account?.email ?? null;
     const pendingAction = getPreferences.webSearch;
     const writingDeskPending = getPreferences.writingDesk ?? null;
     const userTz = getPreferences.timeZone;
@@ -504,6 +511,7 @@ export class ChatService {
       memories,
       intent: envelope?.intent,
       tone: userTone,
+      accountEmail,
     });
 
     const llmStart = performance.now();

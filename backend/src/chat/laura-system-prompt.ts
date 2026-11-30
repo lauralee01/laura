@@ -76,8 +76,16 @@ export function buildLauraChatExtraContext(input: {
   storedLocation: string | null | undefined;
   memories: Array<{ content: string }>;
   intent?: IntentId;
+  accountEmail?: string | null;
 }): string {
   let extraContext = buildGroundedDateTimeContext(input.userTimeZone);
+
+  if (input.accountEmail) {
+    extraContext +=
+      `\n\nThe person you are talking with is signed in to Laura as ${input.accountEmail}. ` +
+      `Use this when it is relevant, for example if they ask who is signed in or which account they are using. ` +
+      `Do not repeat their email address unless they ask for it.`;
+  }
 
   if (input.userTimeZone) {
     extraContext +=
@@ -128,6 +136,7 @@ export function buildLauraChatSystemPrompt(input: {
   memories: Array<{ content: string }>;
   intent?: IntentId;
   tone?: UserTone;
+  accountEmail?: string | null;
 }): string {
   const tone = input.tone ?? DEFAULT_USER_TONE;
   return (
