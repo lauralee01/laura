@@ -10,21 +10,34 @@ type Props = {
   className?: string;
 };
 
-/** Signs this device out and returns to `/login`. */
+/**
+ * Signs this device out and returns to `/login`. If the server cannot end the session,
+ * the button says so and the user stays on the page, still signed in.
+ */
 export function LogOutButton({ className = defaultClass }: Props) {
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function handleClick() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      // On success the page is replaced, so `busy` stays on until then.
+      await signOut();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  }
 
   return (
     <button
       type="button"
       disabled={busy}
-      onClick={() => {
-        setBusy(true);
-        void signOut();
-      }}
+      onClick={() => void handleClick()}
       className={className}
     >
-      {busy ? 'Logging out…' : 'Log out'}
+      {busy ? 'Logging out…' : failed ? "Couldn't log out. Try again" : 'Log out'}
     </button>
   );
 }

@@ -99,12 +99,17 @@ export async function fetchMe(): Promise<AuthUser | null> {
   return user as AuthUser;
 }
 
-/** Ends this device's session, then goes to the sign-in page. */
+/**
+ * Ends this device's session, then goes to the sign-in page. Throws when the session
+ * was not ended, so the caller can say so. Leaving the page anyway would let `/login`
+ * see the still-valid session and send the user straight back to the chat.
+ */
 export async function signOut(): Promise<void> {
-  try {
-    await postJson('/auth/logout');
-  } catch {
-    // Still leave the page. The sign-in screen works either way.
+  const res = await request('/auth/logout', 'POST');
+  // 401 means there was no session left to end, which is the result we wanted.
+  if (!res.ok && res.status !== 401) {
+    const data = await readJson(res);
+    throw new AuthApiError(res.status, messageFrom(data, GENERIC_ERROR));
   }
   window.location.assign('/login');
 }
