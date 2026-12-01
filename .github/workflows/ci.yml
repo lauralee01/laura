@@ -90,6 +90,72 @@ jobs:
       - name: Build
         run: npm run build
 
+  e2e:
+    name: Browser tests (Playwright)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: laura
+          POSTGRES_PASSWORD: laura
+          POSTGRES_DB: laura_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U laura -d laura_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Test database only. The Playwright config refuses any database whose name lacks "test".
+      E2E_DATABASE_URL: postgres://laura:laura@localhost:5432/laura_test
+      DATABASE_URL: postgres://laura:laura@localhost:5432/laura_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - name: Install backend
+        working-directory: backend
+        run: npm ci
+
+      - name: Apply migrations to the test database
+        working-directory: backend
+        run: npm run db:migrate
+
+      - name: Install frontend
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install the browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      # Playwright starts the backend and the frontend itself (see frontend/playwright.config.ts).
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run test:e2e
+
+      - name: Keep the report when a test fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          retention-days: 7
+
   lint:
     name: Lint
     runs-on: ubuntu-latest

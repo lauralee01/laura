@@ -243,6 +243,13 @@ DATABASE_URL=postgres://laura:<your-password>@localhost:5432/laura_test npm run 
 DATABASE_URL=postgres://laura:<your-password>@localhost:5432/laura_test npm run test:e2e
 ```
 
+Browser tests (Playwright) drive the real sign-in screens and the chat in a browser. They start their own backend and frontend on ports 4100 and 3100, so a running dev server is not affected. They use the same kind of test database as above (it must be migrated already) and refuse any database whose name doesn't contain `test`. The AI model's reply is faked, so they need no Gemini key. They use your installed Google Chrome locally:
+
+```bash
+cd frontend
+E2E_DATABASE_URL=postgres://laura:<your-password>@localhost:5432/laura_test npm run test:e2e
+```
+
 GitHub Actions runs the same checks on every push (see `.github/workflows/ci.yml`).
 
 ---
