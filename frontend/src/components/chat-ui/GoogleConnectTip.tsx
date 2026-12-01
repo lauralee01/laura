@@ -14,46 +14,48 @@ type Props = {
 };
 
 export function GoogleConnectTip({ accountReady }: Props) {
-  const [visible, setVisible] = useState(false);
+  // null = not checked yet (or the check failed): the tip stays hidden.
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [dismissed, setDismissed] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const refreshVisibility = useCallback(() => {
-    if (!accountReady || typeof window === 'undefined') {
-      setVisible(false);
+  const visible = accountReady && !dismissed && connected === false;
+
+  const refreshStatus = useCallback(() => {
+    if (!accountReady) {
       return;
     }
 
     if (window.localStorage.getItem(STORAGE_KEY) === '1') {
-      setVisible(false);
       return;
     }
 
     void fetchGoogleConnectionStatus()
-      .then((connected) => {
-        setVisible(!connected);
+      .then((isConnected) => {
+        setConnected(isConnected);
       })
       .catch(() => {
-        setVisible(false);
+        setConnected(null);
       });
   }, [accountReady]);
 
   useEffect(() => {
-    refreshVisibility();
-  }, [refreshVisibility]);
+    refreshStatus();
+  }, [refreshStatus]);
 
   useEffect(() => {
-    const onChanged = () => refreshVisibility();
+    const onChanged = () => refreshStatus();
     window.addEventListener('google-connection-changed', onChanged);
     window.addEventListener('focus', onChanged);
     return () => {
       window.removeEventListener('google-connection-changed', onChanged);
       window.removeEventListener('focus', onChanged);
     };
-  }, [refreshVisibility]);
+  }, [refreshStatus]);
 
   const dismiss = useCallback(() => {
     window.localStorage.setItem(STORAGE_KEY, '1');
-    setVisible(false);
+    setDismissed(true);
   }, []);
 
   const onConnect = useCallback(async () => {

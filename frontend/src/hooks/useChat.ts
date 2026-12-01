@@ -54,7 +54,10 @@ export function useChat() {
     pinToBottom: () => pinToBottomRef.current(),
   });
 
-  abortOnUnmountRef.current = stream.abortOnUnmount;
+  const { abortOnUnmount } = stream;
+  useEffect(() => {
+    abortOnUnmountRef.current = abortOnUnmount;
+  }, [abortOnUnmount]);
 
   const scroll = useChatScroll({
     messagesLength: messages.length,
@@ -63,7 +66,10 @@ export function useChat() {
     streaming: stream.streaming,
   });
 
-  pinToBottomRef.current = scroll.pinToBottom;
+  const { pinToBottom } = scroll;
+  useEffect(() => {
+    pinToBottomRef.current = pinToBottom;
+  }, [pinToBottom]);
 
   const threads = useChatThreads({
     accountReady,
@@ -81,7 +87,10 @@ export function useChat() {
     pinToBottom: scroll.pinToBottom,
   });
 
-  reloadSidebarRef.current = threads.reloadSidebar;
+  const { reloadSidebar } = threads;
+  useEffect(() => {
+    reloadSidebarRef.current = reloadSidebar;
+  }, [reloadSidebar]);
 
   const isBusy =
     stream.loading ||
