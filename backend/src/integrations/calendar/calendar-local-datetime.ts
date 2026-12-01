@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 
 /** True if the string looks like it includes Z or a numeric offset (we reject those for “local” inputs). */
 export function hasTimezoneOffsetOrZ(s: string): boolean {
-  return /[zZ]$/.test(s.trim()) || /[+\-]\d\d:\d\d$/.test(s.trim());
+  return /[zZ]$/.test(s.trim()) || /[+-]\d\d:\d\d$/.test(s.trim());
 }
 
 /** Converts a Google API dateTime (usually UTC ISO) to local wall-clock ISO. */

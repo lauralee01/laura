@@ -60,7 +60,7 @@ export class CalendarListHandler {
     private readonly calendarService: CalendarService,
     private readonly timezoneService: CalendarTimezoneService,
     private readonly pendingRequestService: PendingRequestService,
-  ) { }
+  ) {}
 
   async handleCalendarListIntent(
     userId: string,
@@ -101,12 +101,9 @@ export class CalendarListHandler {
         timeZone,
         weekOffset,
         spanDays:
-          listRequest.mode === 'next_days'
-            ? listRequest.spanDays
-            : undefined,
+          listRequest.mode === 'next_days' ? listRequest.spanDays : undefined,
         maxEvents:
-          listRequest.mode === 'upcoming' ||
-            listRequest.mode === 'past'
+          listRequest.mode === 'upcoming' || listRequest.mode === 'past'
             ? listRequest.maxEvents
             : undefined,
         rangeLocal: {
@@ -116,8 +113,7 @@ export class CalendarListHandler {
       });
 
       const maxFetch =
-        listRequest.mode === 'upcoming' ||
-          listRequest.mode === 'past'
+        listRequest.mode === 'upcoming' || listRequest.mode === 'past'
           ? listRequest.maxEvents
           : undefined;
 

@@ -70,10 +70,7 @@ export class AccountabilityNudgeService {
   }
 }
 
-function isActionableHit(hit: {
-  content: string;
-  distance: number;
-}): boolean {
+function isActionableHit(hit: { content: string; distance: number }): boolean {
   const content = hit.content.trim();
   if (content.length < 12) {
     return false;

@@ -9,9 +9,7 @@ import {
 } from './pending-policy';
 import type { ToolPendingMap } from './user-pending.types';
 
-function toolsWith(
-  partial: ToolPendingMap,
-): ToolPendingMap {
+function toolsWith(partial: ToolPendingMap): ToolPendingMap {
   return partial;
 }
 
@@ -29,9 +27,9 @@ describe('pending-policy', () => {
       },
     });
 
-    expect(
-      pendingActionsInterruptedByIntent(tools, 'web_search'),
-    ).toEqual(['calendar_delete']);
+    expect(pendingActionsInterruptedByIntent(tools, 'web_search')).toEqual([
+      'calendar_delete',
+    ]);
   });
 
   it('keeps email_send pending for email_send_confirm', () => {
@@ -65,12 +63,12 @@ describe('pending-policy', () => {
       },
     });
 
-    expect(
-      pendingActionsInterruptedByIntent(tools, 'pending_confirm'),
-    ).toEqual([]);
-    expect(
-      pendingActionsInterruptedByIntent(tools, 'pending_cancel'),
-    ).toEqual([]);
+    expect(pendingActionsInterruptedByIntent(tools, 'pending_confirm')).toEqual(
+      [],
+    );
+    expect(pendingActionsInterruptedByIntent(tools, 'pending_cancel')).toEqual(
+      [],
+    );
   });
 
   it('resumes web-search location for chat answers but clears for calendar', () => {
@@ -78,9 +76,7 @@ describe('pending-policy', () => {
     expect(shouldResumeWebSearchLocation('clarify')).toBe(true);
     expect(shouldClearWebSearchLocationPending('calendar_list')).toBe(true);
     expect(shouldResumeWebSearchLocation('calendar_list')).toBe(false);
-    expect(shouldClearWebSearchLocationPending('current_datetime')).toBe(
-      true,
-    );
+    expect(shouldClearWebSearchLocationPending('current_datetime')).toBe(true);
   });
 
   it('resumes writing-desk body for pasted chat but clears for calendar/email', () => {

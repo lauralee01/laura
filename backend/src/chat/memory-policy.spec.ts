@@ -5,9 +5,7 @@ import {
   shouldSkipMemoryExtract,
 } from './memory-policy';
 
-function envelope(
-  slots: Record<string, unknown>,
-): IntentEnvelope {
+function envelope(slots: Record<string, unknown>): IntentEnvelope {
   return {
     version: 1,
     intent: 'general_chat',
@@ -28,18 +26,14 @@ describe('envelopeNeedsMemory', () => {
 
   it('accepts string "true" from loose model output', () => {
     expect(envelopeNeedsMemory(envelope({ needsMemory: 'true' }))).toBe(true);
-    expect(envelopeNeedsMemory(envelope({ needsMemory: 'false' }))).toBe(
-      false,
-    );
+    expect(envelopeNeedsMemory(envelope({ needsMemory: 'false' }))).toBe(false);
   });
 });
 
 describe('messageLooksLikeDurableMemory', () => {
   it('detects preference / standing-instruction language', () => {
     expect(
-      messageLooksLikeDurableMemory(
-        'I prefer short answers and hate emojis',
-      ),
+      messageLooksLikeDurableMemory('I prefer short answers and hate emojis'),
     ).toBe(true);
     expect(
       messageLooksLikeDurableMemory(
@@ -55,9 +49,7 @@ describe('messageLooksLikeDurableMemory', () => {
     expect(
       messageLooksLikeDurableMemory('Explain recursion simply please'),
     ).toBe(false);
-    expect(messageLooksLikeDurableMemory('What is on my calendar')).toBe(
-      false,
-    );
+    expect(messageLooksLikeDurableMemory('What is on my calendar')).toBe(false);
   });
 });
 
@@ -69,9 +61,7 @@ describe('shouldSkipMemoryExtract', () => {
     expect(
       shouldSkipMemoryExtract('web_search', 'who won the game last night'),
     ).toBe(true);
-    expect(shouldSkipMemoryExtract('calendar_list', 'what is next')).toBe(
-      true,
-    );
+    expect(shouldSkipMemoryExtract('calendar_list', 'what is next')).toBe(true);
     expect(shouldSkipMemoryExtract('clarify', 'do the thing')).toBe(true);
   });
 

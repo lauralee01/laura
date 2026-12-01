@@ -46,10 +46,7 @@ export function getLocationHint(envelope?: IntentEnvelope): string {
   return locationHint.trim();
 }
 
-export function buildSearchQuery(
-  query: string,
-  locationHint: string,
-): string {
+export function buildSearchQuery(query: string, locationHint: string): string {
   if (!locationHint) {
     return query;
   }

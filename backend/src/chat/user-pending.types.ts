@@ -211,9 +211,7 @@ function parseAccountabilityNudge(
   }
   const obj = raw as Record<string, unknown>;
   const memoryId =
-    typeof obj.memoryId === 'number'
-      ? obj.memoryId
-      : Number(obj.memoryId);
+    typeof obj.memoryId === 'number' ? obj.memoryId : Number(obj.memoryId);
   const shownAt =
     typeof obj.shownAt === 'number' ? obj.shownAt : Number(obj.shownAt);
   if (!Number.isFinite(memoryId) || memoryId <= 0) {
@@ -230,8 +228,7 @@ function parseLastEmailDraft(raw: unknown): LastEmailDraft | null {
     return null;
   }
   const obj = raw as Record<string, unknown>;
-  const draftId =
-    typeof obj.draftId === 'string' ? obj.draftId.trim() : '';
+  const draftId = typeof obj.draftId === 'string' ? obj.draftId.trim() : '';
   if (!draftId) return null;
 
   const recipients = Array.isArray(obj.recipients)
@@ -239,8 +236,7 @@ function parseLastEmailDraft(raw: unknown): LastEmailDraft | null {
         (v): v is string => typeof v === 'string' && v.trim().length > 0,
       )
     : [];
-  const subject =
-    typeof obj.subject === 'string' ? obj.subject : '';
+  const subject = typeof obj.subject === 'string' ? obj.subject : '';
   const body = typeof obj.body === 'string' ? obj.body : '';
   const updatedAt =
     typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt)
@@ -264,9 +260,7 @@ function parseEmailContacts(raw: unknown): ConversationEmailContact[] {
     const name = typeof obj.name === 'string' ? obj.name.trim() : '';
     const email = typeof obj.email === 'string' ? obj.email.trim() : '';
     const conversationId =
-      typeof obj.conversationId === 'string'
-        ? obj.conversationId.trim()
-        : '';
+      typeof obj.conversationId === 'string' ? obj.conversationId.trim() : '';
     if (!name || !email.includes('@') || !conversationId) {
       continue;
     }

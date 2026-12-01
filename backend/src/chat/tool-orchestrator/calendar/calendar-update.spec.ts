@@ -8,7 +8,7 @@ describe('Calendar Update & Filtering Logic', () => {
   describe('mergeTimeOnlyUpdateOntoEventDay', () => {
     const timeZone = 'America/Chicago';
     const fridayStartIso = '2026-07-24T14:00:00'; // Friday at 2 PM
-    const fridayEndIso = '2026-07-24T15:00:00';   // Friday at 3 PM
+    const fridayEndIso = '2026-07-24T15:00:00'; // Friday at 3 PM
 
     it('should merge clock time onto event day when user specifies time only', () => {
       const merged = mergeTimeOnlyUpdateOntoEventDay({

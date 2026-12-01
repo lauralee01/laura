@@ -63,8 +63,7 @@ export async function fetchMergedEventsFromAllCalendars(
   const all = perCalendarEvents.flat();
   all.sort((a, b) => a.sortMillis - b.sortMillis);
 
-  const out =
-    maxEvents !== undefined ? all.slice(0, maxEvents) : all;
+  const out = maxEvents !== undefined ? all.slice(0, maxEvents) : all;
 
   debugCalendarLog('[calendar.listEvents] done', {
     returnedCount: out.length,
@@ -170,9 +169,7 @@ async function mapWithConcurrency<T, R>(
     }
   }
 
-  await Promise.all(
-    Array.from({ length: limit }, () => worker()),
-  );
+  await Promise.all(Array.from({ length: limit }, () => worker()));
 
   return results;
 }

@@ -46,14 +46,9 @@ export async function continuePendingDetailsUpdate(
     return result.text;
   }
 
-  await deps.pendingRequestService.clearPending(
-    deps.userId,
-    'calendar_update',
-  );
+  await deps.pendingRequestService.clearPending(deps.userId, 'calendar_update');
 
-  return result.receipt
-    ? toolOk(result.text, result.receipt)
-    : result.text;
+  return result.receipt ? toolOk(result.text, result.receipt) : result.text;
 }
 
 export async function handleUniqueMutationMatch(
@@ -134,9 +129,7 @@ export async function handleUniqueMutationMatch(
     newStart: extracted.newStart,
     newEnd: extracted.newEnd,
     reminderMinutesBefore: extracted.reminderMinutesBefore,
-    eventStartLocalIso: matched.isAllDay
-      ? undefined
-      : matched.startLocalIso,
+    eventStartLocalIso: matched.isAllDay ? undefined : matched.startLocalIso,
     eventEndLocalIso: matched.endLocalIso,
     mergeUserMessage: deps.userMessage,
   });
@@ -145,9 +138,7 @@ export async function handleUniqueMutationMatch(
     return result.text;
   }
 
-  return result.receipt
-    ? toolOk(result.text, result.receipt)
-    : result.text;
+  return result.receipt ? toolOk(result.text, result.receipt) : result.text;
 }
 
 export async function handleAmbiguousMutationMatches(

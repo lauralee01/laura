@@ -6,10 +6,7 @@ import {
 import { CALENDAR_TIMEZONE_PROMPT } from '../calendar/calendar-timezone.service';
 import { CalendarListHandler } from '../calendar/calendar-list.handler';
 import { WebSearchToolHandler } from '../web-search/web-search-tool.handler';
-import {
-  loadCalendarDaySection,
-  loadWeatherSection,
-} from './briefing-shared';
+import { loadCalendarDaySection, loadWeatherSection } from './briefing-shared';
 
 @Injectable()
 export class EveningWindDownHandler {

@@ -64,7 +64,9 @@ export function formatToolFailureMessage(action: string, err: unknown): string {
   return `I couldn’t ${action}. ${detail}`;
 }
 
-export function safeParseJsonObject(raw: string): Record<string, unknown> | null {
+export function safeParseJsonObject(
+  raw: string,
+): Record<string, unknown> | null {
   try {
     const jsonUnknown: unknown = JSON.parse(raw);
     if (typeof jsonUnknown !== 'object' || jsonUnknown === null) return null;

@@ -22,10 +22,7 @@ import {
   shouldResumeWebSearchLocation,
   shouldResumeWritingDeskBody,
 } from './pending-policy';
-import {
-  envelopeNeedsMemory,
-  shouldSkipMemoryExtract,
-} from './memory-policy';
+import { envelopeNeedsMemory, shouldSkipMemoryExtract } from './memory-policy';
 import { buildLauraChatSystemPrompt } from './laura-system-prompt';
 import { ToolRoutingService } from './tool-routing.service';
 import {
@@ -36,10 +33,7 @@ import {
 import { logChatPerf } from './chat-perf';
 import type { ToolPendingMap } from './user-pending.types';
 import { labelForToolTurn } from './tool-status';
-import {
-  DEFAULT_MEETING_MINUTES,
-  DEFAULT_USER_TONE,
-} from './user-prefs.types';
+import { DEFAULT_MEETING_MINUTES, DEFAULT_USER_TONE } from './user-prefs.types';
 import { inferWritingDeskEnvelopeFromMessage } from './writing-desk-intent-fallback';
 
 type ChatReply = {
@@ -66,7 +60,7 @@ export class ChatService {
     private readonly intentRouter: IntentRouterService,
     private readonly googleOAuthService: GoogleOAuthService,
     private readonly auth: AuthService,
-  ) { }
+  ) {}
 
   async replyTo(
     userId: string,
@@ -88,15 +82,15 @@ export class ChatService {
 
     const trackedOnChunk = onChunk
       ? (chunk: string) => {
-        if (signal?.aborted) {
-          return;
+          if (signal?.aborted) {
+            return;
+          }
+          if (firstTokenMs === undefined) {
+            firstTokenMs = Math.round(performance.now() - requestStart);
+          }
+          streamedVisible += chunk;
+          onChunk(chunk);
         }
-        if (firstTokenMs === undefined) {
-          firstTokenMs = Math.round(performance.now() - requestStart);
-        }
-        streamedVisible += chunk;
-        onChunk(chunk);
-      }
       : undefined;
 
     /*
@@ -213,13 +207,9 @@ export class ChatService {
      * Memory retrieve is opt-in via Stage-1 slots.needsMemory. Running after
      * classify avoids the old regex gate and skips embeds on tool/trivial turns.
      */
-    let memories: Awaited<
-      ReturnType<MemoryService['searchMemories']>
-    > = [];
+    let memories: Awaited<ReturnType<MemoryService['searchMemories']>> = [];
     let memoryMs = 0;
-    const memorySkipped = !(
-      userId && envelopeNeedsMemory(precomputedEnvelope)
-    );
+    const memorySkipped = !(userId && envelopeNeedsMemory(precomputedEnvelope));
     if (!memorySkipped) {
       const memoryStart = performance.now();
       memories = await this.memoryService.searchMemories({
@@ -380,8 +370,7 @@ export class ChatService {
       await this.userPreferences.clearWritingDeskPending(userId);
     }
 
-    const minToolConfidence =
-      this.intentRouter.getToolRoutingMinConfidence();
+    const minToolConfidence = this.intentRouter.getToolRoutingMinConfidence();
     /*
      * Only a known-low score gates tools. Omitted confidence used to default
      * to 0.5 and incorrectly blocked general_chat with a canned rephrase.
@@ -570,10 +559,7 @@ export class ChatService {
       void this.chatHistoryService
         .appendMessage(dbConversationId, 'assistant', textToPersist)
         .catch((e) =>
-          console.error(
-            '[chat.service] Failed to persist assistant reply:',
-            e,
-          ),
+          console.error('[chat.service] Failed to persist assistant reply:', e),
         );
     }
 

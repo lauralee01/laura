@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable, OnModuleDestroy } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  OnModuleDestroy,
+} from '@nestjs/common';
 import { Pool } from 'pg';
 import { IANAZone } from 'luxon';
 import {
@@ -364,9 +368,7 @@ export class UserPreferencesService implements OnModuleDestroy {
     await this.writePendingDocument(userId, doc);
   }
 
-  async getLastEmailDraft(
-    userId: string,
-  ): Promise<LastEmailDraft | null> {
+  async getLastEmailDraft(userId: string): Promise<LastEmailDraft | null> {
     const doc = await this.readPendingDocument(userId);
     return doc.lastEmailDraft ?? null;
   }
@@ -411,8 +413,7 @@ export class UserPreferencesService implements OnModuleDestroy {
 
     const doc = await this.readPendingDocument(uid);
     const hit = (doc.emailContacts ?? []).find(
-      (c) =>
-        c.conversationId === cid && normalizeContactName(c.name) === key,
+      (c) => c.conversationId === cid && normalizeContactName(c.name) === key,
     );
     return hit ?? null;
   }
@@ -433,8 +434,7 @@ export class UserPreferencesService implements OnModuleDestroy {
     const doc = await this.readPendingDocument(uid);
     const contacts = [...(doc.emailContacts ?? [])];
     const idx = contacts.findIndex(
-      (c) =>
-        c.conversationId === cid && normalizeContactName(c.name) === key,
+      (c) => c.conversationId === cid && normalizeContactName(c.name) === key,
     );
     const next: ConversationEmailContact = {
       name: displayName,
@@ -496,5 +496,3 @@ export class UserPreferencesService implements OnModuleDestroy {
     await this.writePendingDocument(uid, doc);
   }
 }
-
-

@@ -105,9 +105,7 @@ export class ChatController {
    * Returns null suggestion when none / cooldown active.
    */
   @Get('accountability-nudge')
-  async accountabilityNudgeSuggestion(
-    @Req() req: Request,
-  ): Promise<{
+  async accountabilityNudgeSuggestion(@Req() req: Request): Promise<{
     suggestion: { memoryId: number; label: string; prompt: string } | null;
   }> {
     const userId = getUserId(req);
@@ -153,7 +151,9 @@ export class ChatController {
   }
 
   @Post('conversations')
-  async createConversation(@Req() req: Request): Promise<CreateConversationResponse> {
+  async createConversation(
+    @Req() req: Request,
+  ): Promise<CreateConversationResponse> {
     const userId = getUserId(req);
     const id = await this.chatHistoryService.createEmptyConversation(userId);
     if (!id) {
@@ -255,9 +255,7 @@ export class ChatController {
         abortController.signal,
         (label: string) => {
           if (!abortController.signal.aborted && !res.writableEnded) {
-            res.write(
-              `data: ${JSON.stringify({ status: { label } })}\n\n`,
-            );
+            res.write(`data: ${JSON.stringify({ status: { label } })}\n\n`);
           }
         },
       );
@@ -267,9 +265,7 @@ export class ChatController {
       }
 
       if (result.receipt) {
-        res.write(
-          `data: ${JSON.stringify({ receipt: result.receipt })}\n\n`,
-        );
+        res.write(`data: ${JSON.stringify({ receipt: result.receipt })}\n\n`);
       }
 
       if (result.confirmPrompt) {
@@ -301,7 +297,10 @@ export class ChatController {
   }
 
   @Post()
-  async chat(@Req() req: Request, @Body() body: ChatRequest): Promise<ChatResponse> {
+  async chat(
+    @Req() req: Request,
+    @Body() body: ChatRequest,
+  ): Promise<ChatResponse> {
     const message = (body?.message ?? '').trim();
     if (!message) {
       return { reply: 'Please send a message.' };
@@ -310,11 +309,6 @@ export class ChatController {
     const userId = getUserId(req);
     const conversationId = (body?.conversationId ?? '').trim();
     const history = normalizeHistory(body?.history);
-    return this.chatService.replyTo(
-      userId,
-      message,
-      history,
-      conversationId,
-    );
+    return this.chatService.replyTo(userId, message, history, conversationId);
   }
 }

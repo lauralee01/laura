@@ -16,8 +16,7 @@ export function inferWritingDeskEnvelopeFromMessage(
   }
 
   const mentionsDesk =
-    /\bwriting desk\b/i.test(m) ||
-    /\bsaved (writing )?drafts?\b/i.test(m);
+    /\bwriting desk\b/i.test(m) || /\bsaved (writing )?drafts?\b/i.test(m);
   if (!mentionsDesk) {
     return null;
   }

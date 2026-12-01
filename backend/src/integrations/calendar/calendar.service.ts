@@ -28,7 +28,7 @@ export type {
 
 @Injectable()
 export class CalendarService {
-  constructor(private readonly googleOAuth: GoogleOAuthService) { }
+  constructor(private readonly googleOAuth: GoogleOAuthService) {}
 
   /**
    * Creates an event on the user’s **primary** Google calendar.

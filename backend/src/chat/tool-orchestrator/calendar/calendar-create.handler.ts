@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { CalendarService } from '../../../integrations/calendar/calendar.service';
 import { LlmService } from '../../../llm/llm.service';
-import {
-  toolOk,
-  type ToolReplyInput,
-} from '../../action-receipt.types';
+import { toolOk, type ToolReplyInput } from '../../action-receipt.types';
 import { PendingRequestService } from '../../pending-request.service';
 import { UserPreferencesService } from '../../user-preferences.service';
 import {
@@ -34,7 +31,7 @@ export class CalendarCreateHandler {
     private readonly pendingRequestService: PendingRequestService,
     private readonly timezoneService: CalendarTimezoneService,
     private readonly userPreferences: UserPreferencesService,
-  ) { }
+  ) {}
 
   private async defaultMeetingMinutes(userId: string): Promise<number> {
     try {
@@ -191,7 +188,12 @@ export class CalendarCreateHandler {
         undefined,
         await this.defaultMeetingMinutes(userId),
       );
-      if (!args || !args.title?.trim() || !args.start?.trim() || !args.end?.trim()) {
+      if (
+        !args ||
+        !args.title?.trim() ||
+        !args.start?.trim() ||
+        !args.end?.trim()
+      ) {
         await this.pendingRequestService.setPending<PendingCalendarCreatePayload>(
           userId,
           {

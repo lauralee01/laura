@@ -20,8 +20,5 @@ export function resolveMutationSearchRange(
     return getSingleDayRangeLocal(now, extracted.dayOffset);
   }
 
-  return getNextDaysRangeLocal(
-    now,
-    extracted.searchNextDays ?? 14,
-  );
+  return getNextDaysRangeLocal(now, extracted.searchNextDays ?? 14);
 }

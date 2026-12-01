@@ -1,4 +1,7 @@
-import { buildLauraChatExtraContext, buildLauraSystemBasePrompt } from './laura-system-prompt';
+import {
+  buildLauraChatExtraContext,
+  buildLauraSystemBasePrompt,
+} from './laura-system-prompt';
 
 describe('laura system prompt — signed-in account', () => {
   const base = {
@@ -26,7 +29,9 @@ describe('laura system prompt — reminder / todo honesty', () => {
   it('forbids inventing todos or reminders without a calendar tool', () => {
     const base = buildLauraSystemBasePrompt('warm');
     expect(base).toMatch(/does not have a separate to-do list/i);
-    expect(base).toMatch(/Never claim that you added something to a to-do list/i);
+    expect(base).toMatch(
+      /Never claim that you added something to a to-do list/i,
+    );
     expect(base).toMatch(/Google Calendar/i);
   });
 

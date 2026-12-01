@@ -9,7 +9,10 @@ import type { OAuth2Client } from 'google-auth-library';
 import { GoogleOAuthConfigService } from './google-oauth-config.service';
 import { GoogleOAuthPersistenceService } from './google-oauth-persistence.service';
 import { exchangeRefreshTokenForAccess } from './google-oauth-token-http';
-import type { GoogleCredentials } from './google-oauth.types';
+import type {
+  GoogleCredentials,
+  GoogleTokenResponse,
+} from './google-oauth.types';
 import { userFingerprint as fingerprintUser } from './google-oauth.utils';
 
 /**
@@ -23,7 +26,7 @@ export class GoogleOAuthCredentialsService {
   constructor(
     private readonly config: GoogleOAuthConfigService,
     private readonly persistence: GoogleOAuthPersistenceService,
-  ) { }
+  ) {}
 
   async getOAuth2ClientForUser(userId: string): Promise<OAuth2Client> {
     this.config.assertConfigured();
@@ -42,7 +45,8 @@ export class GoogleOAuthCredentialsService {
 
     creds = await this.ensureFreshAccessToken(uid, creds);
 
-    const { clientId, clientSecret, redirectUri } = this.config.getClientSecrets();
+    const { clientId, clientSecret, redirectUri } =
+      this.config.getClientSecrets();
     const client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
     client.setCredentials({
       access_token: creds.accessToken,
@@ -78,7 +82,7 @@ export class GoogleOAuthCredentialsService {
 
     const { clientId, clientSecret } = this.config.getClientSecrets();
 
-    let tokens;
+    let tokens: GoogleTokenResponse;
 
     try {
       tokens = await exchangeRefreshTokenForAccess(this.logger, {

@@ -82,8 +82,7 @@ export class MemoryService implements OnModuleDestroy {
     }
 
     const threshold =
-      input.dedupeDistanceThreshold ??
-      this.getDedupeDistanceThreshold();
+      input.dedupeDistanceThreshold ?? this.getDedupeDistanceThreshold();
 
     const embedding = await this.embeddingsService.embedText(
       content,

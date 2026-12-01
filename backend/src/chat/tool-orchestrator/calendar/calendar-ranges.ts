@@ -17,9 +17,7 @@ function normalizeDayCount(days: number): number {
 }
 
 function startOfMondayWeek(nowLocal: DateTime): DateTime {
-  return nowLocal
-    .minus({ days: nowLocal.weekday - 1 })
-    .startOf('day');
+  return nowLocal.minus({ days: nowLocal.weekday - 1 }).startOf('day');
 }
 
 export function getMonToSunRangeLocal(
@@ -41,9 +39,7 @@ export function getSingleDayRangeLocal(
   nowLocal: DateTime,
   dayOffset: number,
 ): CalendarRange {
-  const start = nowLocal
-    .startOf('day')
-    .plus({ days: dayOffset });
+  const start = nowLocal.startOf('day').plus({ days: dayOffset });
 
   return {
     startLocal: toLocalApiString(start),
@@ -51,20 +47,14 @@ export function getSingleDayRangeLocal(
   };
 }
 
-export function getPastRangeLocal(
-  nowLocal: DateTime,
-): CalendarRange {
+export function getPastRangeLocal(nowLocal: DateTime): CalendarRange {
   return {
-    startLocal: toLocalApiString(
-      nowLocal.minus({ days: 365 }).startOf('day'),
-    ),
+    startLocal: toLocalApiString(nowLocal.minus({ days: 365 }).startOf('day')),
     endLocal: toLocalApiString(nowLocal),
   };
 }
 
-export function getUpcomingRangeLocal(
-  nowLocal: DateTime,
-): CalendarRange {
+export function getUpcomingRangeLocal(nowLocal: DateTime): CalendarRange {
   return {
     startLocal: toLocalApiString(nowLocal),
     endLocal: toLocalApiString(nowLocal.plus({ days: 365 })),
@@ -80,9 +70,7 @@ export function getNextDaysRangeLocal(
 
   return {
     startLocal: toLocalApiString(start),
-    endLocal: toLocalApiString(
-      start.plus({ days: normalizedDays }),
-    ),
+    endLocal: toLocalApiString(start.plus({ days: normalizedDays })),
   };
 }
 
@@ -90,9 +78,7 @@ export function getCalendarMonthRangeLocal(
   nowLocal: DateTime,
   monthOffset: number,
 ): CalendarRange {
-  const start = nowLocal
-    .startOf('month')
-    .plus({ months: monthOffset });
+  const start = nowLocal.startOf('month').plus({ months: monthOffset });
 
   return {
     startLocal: toLocalApiString(start),
@@ -104,9 +90,7 @@ export function getCalendarYearRangeLocal(
   nowLocal: DateTime,
   yearOffset: number,
 ): CalendarRange {
-  const start = nowLocal
-    .startOf('year')
-    .plus({ years: yearOffset });
+  const start = nowLocal.startOf('year').plus({ years: yearOffset });
 
   return {
     startLocal: toLocalApiString(start),
@@ -123,10 +107,7 @@ export function formatMonToSunRange(
   });
   const end = start.plus({ days: 6 });
 
-  return (
-    `${start.toFormat('MMM d, yyyy')} – ` +
-    end.toFormat('MMM d, yyyy')
-  );
+  return `${start.toFormat('MMM d, yyyy')} – ` + end.toFormat('MMM d, yyyy');
 }
 
 export function describeDayWindow(
@@ -137,14 +118,10 @@ export function describeDayWindow(
   if (dayOffset === 1) return 'tomorrow';
   if (dayOffset === -1) return 'yesterday';
 
-  return nowLocal
-    .plus({ days: dayOffset })
-    .toFormat('ccc, MMM d, yyyy');
+  return nowLocal.plus({ days: dayOffset }).toFormat('ccc, MMM d, yyyy');
 }
 
-export function describeNextDaysSpan(
-  spanDays: number,
-): string {
+export function describeNextDaysSpan(spanDays: number): string {
   const normalizedDays = normalizeDayCount(spanDays);
 
   if (normalizedDays === 1) return 'today';
@@ -167,8 +144,5 @@ export function formatYearWindowLabel(
   nowLocal: DateTime,
   yearOffset: number,
 ): string {
-  return nowLocal
-    .startOf('year')
-    .plus({ years: yearOffset })
-    .toFormat('yyyy');
+  return nowLocal.startOf('year').plus({ years: yearOffset }).toFormat('yyyy');
 }

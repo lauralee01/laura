@@ -2,7 +2,10 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { GoogleOAuthConfigService } from './google-oauth-config.service';
 import { GoogleOAuthPersistenceService } from './google-oauth-persistence.service';
 import { exchangeAuthorizationCodeForTokens } from './google-oauth-token-http';
-import { userFingerprint as fingerprintUser, tryHost } from './google-oauth.utils';
+import {
+  userFingerprint as fingerprintUser,
+  tryHost,
+} from './google-oauth.utils';
 
 /**
  * OAuth consent URL construction and callback handling (code → tokens).
@@ -82,7 +85,8 @@ export class GoogleOAuthFlowService {
     const fp = fingerprintUser(userId);
     this.logger.log(`[OAuth] state OK, exchanging code user=${fp}`);
 
-    const { clientId, clientSecret, redirectUri } = this.config.getClientSecrets();
+    const { clientId, clientSecret, redirectUri } =
+      this.config.getClientSecrets();
 
     const tokens = await exchangeAuthorizationCodeForTokens(this.logger, {
       code: code.trim(),

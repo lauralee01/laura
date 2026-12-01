@@ -73,4 +73,4 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
     PendingRequestService,
   ],
 })
-export class ChatModule { }
+export class ChatModule {}

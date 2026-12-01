@@ -32,9 +32,7 @@ export class WritingDeskController {
   constructor(private readonly writingDesk: WritingDeskService) {}
 
   @Get()
-  async list(
-    @Req() req: Request,
-  ): Promise<{ drafts: WritingDraftSummary[] }> {
+  async list(@Req() req: Request): Promise<{ drafts: WritingDraftSummary[] }> {
     const userId = getUserId(req);
     const drafts = await this.writingDesk.listDrafts(userId);
     return { drafts };
@@ -63,7 +61,8 @@ export class WritingDeskController {
     @Body() body: CreateBody,
   ): Promise<{ draft: WritingDraft }> {
     const userId = getUserId(req);
-    const title = typeof body?.title === 'string' ? body.title : 'Untitled draft';
+    const title =
+      typeof body?.title === 'string' ? body.title : 'Untitled draft';
     const text = typeof body?.body === 'string' ? body.body : '';
     if (!text.trim()) {
       throw new BadRequestException('body must not be empty');
@@ -110,7 +109,10 @@ export class WritingDeskController {
       }
       return { draft };
     } catch (err: unknown) {
-      if (err instanceof NotFoundException || err instanceof BadRequestException) {
+      if (
+        err instanceof NotFoundException ||
+        err instanceof BadRequestException
+      ) {
         throw err;
       }
       const message = err instanceof Error ? err.message : 'Update failed';

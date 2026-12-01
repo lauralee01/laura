@@ -85,10 +85,7 @@ export async function sendPendingEmailDraftNow(
   pendingSend: PendingRequest<PendingEmailSendPayload>,
 ): Promise<ToolReplyInput> {
   try {
-    await deps.emailService.sendDraft(
-      userId,
-      pendingSend.payload.draftId,
-    );
+    await deps.emailService.sendDraft(userId, pendingSend.payload.draftId);
 
     await deps.pendingRequestService.clearPending(userId, 'email_send');
     await deps.userPreferences.clearLastEmailDraft(userId);

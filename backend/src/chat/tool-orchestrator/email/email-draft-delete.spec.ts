@@ -50,10 +50,7 @@ describe('isEmailDraftDeleteRequest', () => {
 
   it('does not match plain send cancel', () => {
     expect(
-      isEmailDraftDeleteRequest(
-        "No don't send it",
-        envelope('pending_cancel'),
-      ),
+      isEmailDraftDeleteRequest("No don't send it", envelope('pending_cancel')),
     ).toBe(false);
   });
 });
@@ -85,7 +82,11 @@ describe('EmailToolHandler draft delete', () => {
         { provide: LlmService, useValue: { generate: jest.fn() } },
         {
           provide: EmailService,
-          useValue: { deleteDraft, draftEmail: jest.fn(), sendDraft: jest.fn() },
+          useValue: {
+            deleteDraft,
+            draftEmail: jest.fn(),
+            sendDraft: jest.fn(),
+          },
         },
         {
           provide: PendingRequestService,

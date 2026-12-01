@@ -26,7 +26,7 @@ export class ToolPendingFlowService {
     private readonly calendarPendingUpdate: CalendarPendingUpdateFlow,
     private readonly calendarPendingTimezone: CalendarPendingTimezoneFlow,
     private readonly emailTools: EmailToolHandler,
-  ) { }
+  ) {}
 
   async tryHandle(
     userId: string,

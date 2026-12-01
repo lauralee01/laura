@@ -5,9 +5,7 @@
  * by the calendar update extractor instead of forcing the update onto the
  * matched event's existing day.
  */
-export function userMessageSpecifiesCalendarDate(
-  userMessage: string,
-): boolean {
+export function userMessageSpecifiesCalendarDate(userMessage: string): boolean {
   const normalizedUserMessage = userMessage.toLowerCase();
 
   return (

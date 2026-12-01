@@ -22,7 +22,7 @@ export class CalendarPendingTimezoneFlow {
     private readonly calendarListHandler: CalendarListHandler,
     private readonly calendarCreateHandler: CalendarCreateHandler,
     private readonly calendarMutationHandler: CalendarMutationHandler,
-  ) { }
+  ) {}
 
   async handle(
     userId: string,
@@ -45,10 +45,7 @@ export class CalendarPendingTimezoneFlow {
         'calendar_create',
       );
     if (pending) {
-      await this.pendingRequestService.clearPending(
-        userId,
-        'calendar_create',
-      );
+      await this.pendingRequestService.clearPending(userId, 'calendar_create');
       return this.calendarCreateHandler.completeCreateAfterTimezone(
         userId,
         tzCandidate,
@@ -62,10 +59,7 @@ export class CalendarPendingTimezoneFlow {
         'calendar_list',
       );
     if (pendingList) {
-      await this.pendingRequestService.clearPending(
-        userId,
-        'calendar_list',
-      );
+      await this.pendingRequestService.clearPending(userId, 'calendar_list');
       return this.calendarListHandler.completeListAfterTimezone(
         userId,
         tzCandidate,

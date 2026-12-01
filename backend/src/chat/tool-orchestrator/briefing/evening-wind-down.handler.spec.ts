@@ -46,9 +46,7 @@ describe('EveningWindDownHandler', () => {
   });
 
   it('includes tomorrow calendar when Google is connected', async () => {
-    handleCalendarListIntent.mockResolvedValue(
-      'Tomorrow: Dentist at 10:00 AM',
-    );
+    handleCalendarListIntent.mockResolvedValue('Tomorrow: Dentist at 10:00 AM');
     handleWebSearchIntent.mockResolvedValue({
       kind: 'reply',
       text: 'Clear tonight.',

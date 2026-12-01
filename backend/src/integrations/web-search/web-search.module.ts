@@ -1,8 +1,8 @@
-import { Module } from "@nestjs/common";
-import { WebSearchService } from "./web-search.service";
+import { Module } from '@nestjs/common';
+import { WebSearchService } from './web-search.service';
 
 @Module({
-    providers: [WebSearchService],
-    exports: [WebSearchService],
+  providers: [WebSearchService],
+  exports: [WebSearchService],
 })
-export class WebSearchModule { }
+export class WebSearchModule {}

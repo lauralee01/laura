@@ -1,7 +1,10 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { Pool } from 'pg';
-import type { GoogleCredentials, GoogleTokenResponse } from './google-oauth.types';
+import type {
+  GoogleCredentials,
+  GoogleTokenResponse,
+} from './google-oauth.types';
 
 /**
  * PostgreSQL access for OAuth CSRF state rows and stored Google tokens.

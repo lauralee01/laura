@@ -90,12 +90,9 @@ jobs:
       - name: Build
         run: npm run build
 
-  # Shown on every run, but not blocking yet. It fails today (see docs/LAUNCH_CHECKLIST.md, section 7).
-  # Remove `continue-on-error` once the backend and frontend lint are clean.
   lint:
-    name: Lint (not enforced yet)
+    name: Lint
     runs-on: ubuntu-latest
-    continue-on-error: true
 
     steps:
       - uses: actions/checkout@v4

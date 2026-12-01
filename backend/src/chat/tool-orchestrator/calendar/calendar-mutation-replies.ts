@@ -117,9 +117,7 @@ export function filterEventsForMutation(
 
     if (words.length > 0) {
       const normalizedTitle = normalizeTitle(event.title);
-      const titleMatches = words.some((word) =>
-        normalizedTitle.includes(word),
-      );
+      const titleMatches = words.some((word) => normalizedTitle.includes(word));
       if (!titleMatches) return false;
     }
 

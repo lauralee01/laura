@@ -64,9 +64,9 @@ describe('chat pipeline intelligence regressions', () => {
       },
     });
     isConnected = jest.fn().mockResolvedValue(true);
-    llmGenerate = jest.fn().mockResolvedValue(
-      'Could you tell me which calendar event you mean?',
-    );
+    llmGenerate = jest
+      .fn()
+      .mockResolvedValue('Could you tell me which calendar event you mean?');
     writeExtracted = jest.fn().mockResolvedValue(undefined);
 
     const module: TestingModule = await Test.createTestingModule({
@@ -87,9 +87,10 @@ describe('chat pipeline intelligence regressions', () => {
         {
           provide: AuthService,
           useValue: {
-            getUser: jest
-              .fn()
-              .mockResolvedValue({ id: 'test-user', email: 'laura@example.com' }),
+            getUser: jest.fn().mockResolvedValue({
+              id: 'test-user',
+              email: 'laura@example.com',
+            }),
           },
         },
         {
@@ -247,11 +248,7 @@ describe('chat pipeline intelligence regressions', () => {
       envelope('web_search', { query: 'weather in Chicago' }),
     );
 
-    const result = await chat.replyTo(
-      'sess-1',
-      "what's the weather?",
-      [],
-    );
+    const result = await chat.replyTo('sess-1', "what's the weather?", []);
 
     expect(clearMany).toHaveBeenCalledWith('sess-1', ['calendar_delete']);
     expect(handleWebSearchIntent).toHaveBeenCalled();
@@ -272,9 +269,7 @@ describe('chat pipeline intelligence regressions', () => {
   });
 
   it('retrieves memory only when slots.needsMemory is true', async () => {
-    classify.mockResolvedValue(
-      envelope('general_chat', { needsMemory: true }),
-    );
+    classify.mockResolvedValue(envelope('general_chat', { needsMemory: true }));
     searchMemories.mockResolvedValue([
       {
         id: 1,

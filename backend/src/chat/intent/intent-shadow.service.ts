@@ -34,10 +34,7 @@ export class IntentShadowService {
   }): Promise<void> {
     if (!this.isShadowLoggingEnabled()) return;
 
-    if (
-      !input.precomputedEnvelope &&
-      input.skipDuplicateClassify
-    ) {
+    if (!input.precomputedEnvelope && input.skipDuplicateClassify) {
       return;
     }
 

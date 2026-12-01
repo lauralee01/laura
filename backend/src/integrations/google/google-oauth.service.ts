@@ -18,7 +18,7 @@ export class GoogleOAuthService {
     private readonly persistence: GoogleOAuthPersistenceService,
     private readonly credentials: GoogleOAuthCredentialsService,
     private readonly flow: GoogleOAuthFlowService,
-  ) { }
+  ) {}
 
   async getCredentialsForUser(
     userId: string,

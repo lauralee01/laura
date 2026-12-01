@@ -22,9 +22,7 @@ type CalendarListMessageParams = {
   events: ListCalendarEventSummary[];
 };
 
-function getWindowLabel(
-  params: CalendarListMessageParams,
-): string | null {
+function getWindowLabel(params: CalendarListMessageParams): string | null {
   const {
     mode,
     nowLocal,
@@ -56,9 +54,7 @@ function getWindowLabel(
   }
 }
 
-function getEmptyCalendarMessage(
-  params: CalendarListMessageParams,
-): string {
+function getEmptyCalendarMessage(params: CalendarListMessageParams): string {
   const {
     mode,
     nowLocal,

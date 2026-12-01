@@ -66,10 +66,7 @@ export class WebSearchToolHandler {
         ]);
       }
 
-      const locationHint = resolveLocationHint(
-        rawLocationHint,
-        storedLocation,
-      );
+      const locationHint = resolveLocationHint(rawLocationHint, storedLocation);
       if (locationHint === null) {
         return { kind: 'needs_location' };
       }

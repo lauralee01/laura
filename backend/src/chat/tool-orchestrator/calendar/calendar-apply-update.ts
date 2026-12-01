@@ -1,8 +1,5 @@
 import type { CalendarService } from '../../../integrations/calendar/calendar.service';
-import {
-  toolOk,
-  type ToolReplyPayload,
-} from '../../action-receipt.types';
+import { toolOk, type ToolReplyPayload } from '../../action-receipt.types';
 import { mergeTimeOnlyUpdateOntoEventDay } from './calendar-update-merge';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 

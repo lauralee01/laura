@@ -21,7 +21,7 @@ export class CalendarPendingUpdateFlow {
     private readonly calendarService: CalendarService,
     private readonly pendingRequestService: PendingRequestService,
     private readonly llmService: LlmService,
-  ) { }
+  ) {}
 
   async handle(
     userId: string,
@@ -30,10 +30,7 @@ export class CalendarPendingUpdateFlow {
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     if (envelope?.intent === 'pending_cancel') {
-      await this.pendingRequestService.clearPending(
-        userId,
-        'calendar_update',
-      );
+      await this.pendingRequestService.clearPending(userId, 'calendar_update');
       return 'Okay — I won’t update anything.';
     }
 
@@ -61,9 +58,9 @@ export class CalendarPendingUpdateFlow {
         extractedUpdateDetails?.operation === 'update' &&
         Boolean(
           extractedUpdateDetails.newTitle ||
-            extractedUpdateDetails.newStart ||
-            extractedUpdateDetails.newEnd ||
-            extractedUpdateDetails.reminderMinutesBefore !== null,
+          extractedUpdateDetails.newStart ||
+          extractedUpdateDetails.newEnd ||
+          extractedUpdateDetails.reminderMinutesBefore !== null,
         );
 
       if (!validUpdateDetails || !extractedUpdateDetails) {
@@ -159,9 +156,9 @@ export class CalendarPendingUpdateFlow {
         extractedTurnUpdate?.operation === 'update' &&
         Boolean(
           extractedTurnUpdate.newTitle ||
-            extractedTurnUpdate.newStart ||
-            extractedTurnUpdate.newEnd ||
-            extractedTurnUpdate.reminderMinutesBefore !== null,
+          extractedTurnUpdate.newStart ||
+          extractedTurnUpdate.newEnd ||
+          extractedTurnUpdate.reminderMinutesBefore !== null,
         )
       ) {
         savedNewTitle = extractedTurnUpdate.newTitle ?? null;
@@ -222,10 +219,7 @@ export class CalendarPendingUpdateFlow {
     });
 
     if (result.ok) {
-      await this.pendingRequestService.clearPending(
-        userId,
-        'calendar_update',
-      );
+      await this.pendingRequestService.clearPending(userId, 'calendar_update');
       return { text: result.text, receipt: result.receipt };
     }
 

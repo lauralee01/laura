@@ -64,9 +64,7 @@ export class GoogleOAuthController {
           : err instanceof ServiceUnavailableException
             ? err.message
             : 'oauth_failed';
-      redirectWith(
-        `/?google=error&reason=${encodeURIComponent(message)}`,
-      );
+      redirectWith(`/?google=error&reason=${encodeURIComponent(message)}`);
     }
   }
 

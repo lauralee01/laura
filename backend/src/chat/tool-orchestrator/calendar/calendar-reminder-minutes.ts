@@ -53,10 +53,7 @@ export function resolveReminderMinutesBefore(input: {
   slotReminder?: unknown;
   userMessage?: string;
 }): number | undefined {
-  if (
-    typeof input.extracted === 'number' &&
-    Number.isFinite(input.extracted)
-  ) {
+  if (typeof input.extracted === 'number' && Number.isFinite(input.extracted)) {
     return Math.max(0, Math.floor(input.extracted));
   }
 

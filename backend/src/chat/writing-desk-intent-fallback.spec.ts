@@ -16,8 +16,7 @@ describe('inferWritingDeskEnvelopeFromMessage', () => {
 
   it('maps list phrases to writing_desk_list', () => {
     expect(
-      inferWritingDeskEnvelopeFromMessage("What's on my writing desk?")
-        ?.intent,
+      inferWritingDeskEnvelopeFromMessage("What's on my writing desk?")?.intent,
     ).toBe('writing_desk_list');
   });
 

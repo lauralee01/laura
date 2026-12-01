@@ -32,10 +32,7 @@ describe('WeeklyReviewHandler', () => {
   });
 
   it('builds a review with empty chats/memories and invites reflection', async () => {
-    const text = await handler.handleWeeklyReview(
-      'sess-1',
-      'America/Chicago',
-    );
+    const text = await handler.handleWeeklyReview('sess-1', 'America/Chicago');
 
     expect(listConversations).toHaveBeenCalledWith('sess-1');
     expect(listMemories).toHaveBeenCalledWith('sess-1');

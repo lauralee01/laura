@@ -66,8 +66,7 @@ export async function extractDraftEmailArgs(
   const recipientsUnknown = parsed['recipients'];
   const recipients = Array.isArray(recipientsUnknown)
     ? recipientsUnknown.filter(
-        (v): v is string =>
-          typeof v === 'string' && EMAIL_REGEX.test(v.trim()),
+        (v): v is string => typeof v === 'string' && EMAIL_REGEX.test(v.trim()),
       )
     : [];
 
@@ -76,12 +75,7 @@ export async function extractDraftEmailArgs(
   const subject = cleanString(parsed['subject']);
   const tone = cleanString(parsed['tone']);
 
-  if (
-    recipients.length === 0 &&
-    !recipientName &&
-    !context &&
-    !subject
-  ) {
+  if (recipients.length === 0 && !recipientName && !context && !subject) {
     return null;
   }
 
@@ -297,18 +291,14 @@ export async function extractCalendarMutationArgs(
     searchWholeWeek,
     searchNextDays,
     newTitle:
-      operation === 'delete'
-        ? null
-        : cleanNullableString(parsed['newTitle']),
+      operation === 'delete' ? null : cleanNullableString(parsed['newTitle']),
     newStart:
-      operation === 'delete'
-        ? null
-        : cleanNullableString(parsed['newStart']),
+      operation === 'delete' ? null : cleanNullableString(parsed['newStart']),
     newEnd:
+      operation === 'delete' ? null : cleanNullableString(parsed['newEnd']),
+    reminderMinutesBefore:
       operation === 'delete'
         ? null
-        : cleanNullableString(parsed['newEnd']),
-    reminderMinutesBefore:
-      operation === 'delete' ? null : cleanNumber(parsed['reminderMinutesBefore']),
+        : cleanNumber(parsed['reminderMinutesBefore']),
   };
 }

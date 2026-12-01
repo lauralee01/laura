@@ -43,7 +43,7 @@ export function mapGoogleCalendarEventToSortable(
 
     const startText = startLocalDate
       ? startLocalDate.toFormat('ccc, LLL d, yyyy')
-      : startDate ?? '';
+      : (startDate ?? '');
 
     const endText =
       endInclusiveLocalDate &&
@@ -79,7 +79,7 @@ export function mapGoogleCalendarEventToSortable(
 
   const startText = localStart
     ? localStart.toFormat('ccc, LLL d, yyyy - h:mm a')
-    : startDateTime ?? '';
+    : (startDateTime ?? '');
 
   const endText = localEnd ? localEnd.toFormat('h:mm a') : undefined;
 

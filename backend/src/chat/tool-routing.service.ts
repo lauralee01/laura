@@ -7,10 +7,7 @@ import {
   type ToolReplyInput,
   type ToolReplyPayload,
 } from './action-receipt.types';
-import {
-  formatCurrentDateTime,
-  resolveUserTimeZone,
-} from './datetime-context';
+import { formatCurrentDateTime, resolveUserTimeZone } from './datetime-context';
 import type { IntentEnvelope } from './intent/intent.types';
 import { hasCalendarPending } from './pending-policy';
 import { PendingRequestService } from './pending-request.service';
@@ -60,7 +57,7 @@ export class ToolRoutingService {
     private readonly pendingRequestService: PendingRequestService,
     private readonly userPreferences: UserPreferencesService,
     private readonly googleOAuthService: GoogleOAuthService,
-  ) { }
+  ) {}
 
   async resolveToolReply(
     input: ToolRoutingInput,
@@ -148,10 +145,7 @@ export class ToolRoutingService {
         }
 
         if (envelope?.intent === 'email_draft') {
-          await this.pendingRequestService.clearPending(
-            userId,
-            'email_draft',
-          );
+          await this.pendingRequestService.clearPending(userId, 'email_draft');
         }
       }
     }
@@ -185,11 +179,7 @@ export class ToolRoutingService {
      * Resume email_draft without requiring the classifier to emit email_draft
      * again (e.g. user just replies with "jane@x.com").
      */
-    if (
-      isEmailDraftPending &&
-      replyBox.value === null &&
-      !isEmailSendPending
-    ) {
+    if (isEmailDraftPending && replyBox.value === null && !isEmailSendPending) {
       take(
         await this.toolOrchestrator.handleEmailDraftIntent(
           userId,
@@ -216,9 +206,7 @@ export class ToolRoutingService {
         case 'current_datetime': {
           const timeZone = resolveUserTimeZone(userTz);
           const formatted = formatCurrentDateTime(timeZone);
-          take(
-            `The current date and time in ${timeZone} is ${formatted}.`,
-          );
+          take(`The current date and time in ${timeZone} is ${formatted}.`);
           break;
         }
         case 'web_search': {
@@ -294,11 +282,7 @@ export class ToolRoutingService {
           break;
         }
         case 'writing_desk_list': {
-          take(
-            await this.toolOrchestrator.handleWritingDeskListIntent(
-              userId,
-            ),
-          );
+          take(await this.toolOrchestrator.handleWritingDeskListIntent(userId));
           break;
         }
         case 'calendar_create': {
@@ -343,7 +327,6 @@ export class ToolRoutingService {
                 userId,
                 message,
                 envelope,
-                conversationId,
               ),
             );
           }

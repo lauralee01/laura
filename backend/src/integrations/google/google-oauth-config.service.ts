@@ -30,7 +30,9 @@ export class GoogleOAuthConfigService {
   getClientSecrets(): GoogleOAuthClientSecrets {
     return {
       clientId: this.config.getOrThrow<string>('GOOGLE_CLIENT_ID').trim(),
-      clientSecret: this.config.getOrThrow<string>('GOOGLE_CLIENT_SECRET').trim(),
+      clientSecret: this.config
+        .getOrThrow<string>('GOOGLE_CLIENT_SECRET')
+        .trim(),
       redirectUri: this.config.getOrThrow<string>('GOOGLE_REDIRECT_URI').trim(),
     };
   }

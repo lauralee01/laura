@@ -97,9 +97,7 @@ export class EmailService {
       };
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : 'Gmail API error';
-      throw new BadRequestException(
-        `Could not create Gmail draft: ${detail}`,
-      );
+      throw new BadRequestException(`Could not create Gmail draft: ${detail}`);
     }
   }
 
@@ -107,10 +105,7 @@ export class EmailService {
    * Sends an existing Gmail draft via the Gmail API (`users.drafts.send`).
    * Requires the same OAuth session used to create the draft.
    */
-  async sendDraft(
-    userId: string,
-    draftId: string,
-  ): Promise<SendDraftOutput> {
+  async sendDraft(userId: string, draftId: string): Promise<SendDraftOutput> {
     const uid = userId?.trim();
     if (!uid) {
       throw new BadRequestException(
@@ -166,9 +161,7 @@ export class EmailService {
       });
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : 'Gmail API error';
-      throw new BadRequestException(
-        `Could not delete Gmail draft: ${detail}`,
-      );
+      throw new BadRequestException(`Could not delete Gmail draft: ${detail}`);
     }
   }
 
@@ -234,9 +227,7 @@ export class EmailService {
       };
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : 'Gmail API error';
-      throw new BadRequestException(
-        `Could not update Gmail draft: ${detail}`,
-      );
+      throw new BadRequestException(`Could not update Gmail draft: ${detail}`);
     }
   }
 
@@ -373,10 +364,7 @@ Rules:
       input.subject?.trim() || this.buildDefaultSubject(input.context);
     return {
       subject,
-      body:
-        `Hi there,\n\n` +
-        `${input.context.trim()}\n\n` +
-        `Best,\nLaura`,
+      body: `Hi there,\n\n` + `${input.context.trim()}\n\n` + `Best,\nLaura`,
     };
   }
 

@@ -160,9 +160,9 @@ export class CalendarMutationHandler {
         extractedMutation.operation === 'update' &&
         Boolean(
           extractedMutation.newTitle ||
-            extractedMutation.newStart ||
-            extractedMutation.newEnd ||
-            extractedMutation.reminderMinutesBefore !== null,
+          extractedMutation.newStart ||
+          extractedMutation.newEnd ||
+          extractedMutation.reminderMinutesBefore !== null,
         );
 
       if (

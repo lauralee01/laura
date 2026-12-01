@@ -1,4 +1,7 @@
-import { getListDayOffset, getSlotListMode } from './tool-orchestrator.intent-slots';
+import {
+  getListDayOffset,
+  getSlotListMode,
+} from './tool-orchestrator.intent-slots';
 import type { IntentEnvelope } from '../intent/intent.types';
 
 function envelope(slots: Record<string, unknown>): IntentEnvelope {
@@ -25,9 +28,7 @@ describe('getSlotListMode', () => {
 
   it('reads nested day object from prompt-shaped slots', () => {
     expect(
-      getSlotListMode(
-        envelope({ day: { mode: 'day', dayOffset: 0 } }),
-      ),
+      getSlotListMode(envelope({ day: { mode: 'day', dayOffset: 0 } })),
     ).toBe('day');
   });
 
@@ -39,9 +40,7 @@ describe('getSlotListMode', () => {
 describe('getListDayOffset', () => {
   it('reads nested dayOffset', () => {
     expect(
-      getListDayOffset(
-        envelope({ day: { mode: 'day', dayOffset: 1 } }),
-      ),
+      getListDayOffset(envelope({ day: { mode: 'day', dayOffset: 1 } })),
     ).toBe(1);
   });
 });

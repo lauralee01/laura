@@ -19,9 +19,7 @@ export type {
  */
 @Injectable()
 export class PendingRequestService {
-  constructor(
-    private readonly userPreferences: UserPreferencesService,
-  ) { }
+  constructor(private readonly userPreferences: UserPreferencesService) {}
 
   async setPending<TPayload>(
     userId: string,

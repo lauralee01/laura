@@ -121,8 +121,7 @@ export class LlmService {
       throw new Error('No LLM API key found');
     }
 
-    const model =
-      input.model?.trim() || process.env.GEMINI_MODEL?.trim();
+    const model = input.model?.trim() || process.env.GEMINI_MODEL?.trim();
 
     if (!model) {
       throw new Error('GEMINI_MODEL is missing (set backend/.env)');
@@ -193,7 +192,7 @@ export class LlmService {
 
           fullReply += text;
           onChunk(text);
-        } catch (error) {
+        } catch (error: unknown) {
           if (process.env.NODE_ENV !== 'production') {
             console.warn('[gemini-stream] Failed to parse SSE data', {
               error,
@@ -250,9 +249,7 @@ export class LlmService {
     }
   }
 
-  private extractGeminiText(
-    response: GeminiGenerateResponse,
-  ): string {
+  private extractGeminiText(response: GeminiGenerateResponse): string {
     return (
       response.candidates?.[0]?.content?.parts
         ?.map((part) => part.text ?? '')
@@ -260,9 +257,7 @@ export class LlmService {
     );
   }
 
-  private buildGenerationConfig(
-    input: GenerateInput,
-  ): Record<string, unknown> {
+  private buildGenerationConfig(input: GenerateInput): Record<string, unknown> {
     const generationConfig: Record<string, unknown> = {
       temperature: input.temperature ?? 0.4,
       maxOutputTokens: input.maxOutputTokens ?? 2000,
@@ -291,20 +286,14 @@ export class LlmService {
 
   private getFriendlyGeminiError(status: number): string {
     if (status === 429) {
-      return (
-        'Laura is receiving too many requests right now. Please wait a moment and try again.'
-      );
+      return 'Laura is receiving too many requests right now. Please wait a moment and try again.';
     }
 
     if ([500, 502, 503, 504].includes(status)) {
-      return (
-        'Laura is having trouble reaching the AI model right now. Please try again in a moment.'
-      );
+      return 'Laura is having trouble reaching the AI model right now. Please try again in a moment.';
     }
 
-    return (
-      'Laura could not complete the request right now. Please try again or rephrase your message.'
-    );
+    return 'Laura could not complete the request right now. Please try again or rephrase your message.';
   }
 
   private async generateWithGeminiModel(
@@ -402,9 +391,7 @@ export class LlmService {
       throw new LlmToolError(detail, status);
     }
 
-    return status != null
-      ? this.getFriendlyGeminiError(status)
-      : detail;
+    return status != null ? this.getFriendlyGeminiError(status) : detail;
   }
 
   private async generateWithGemini(
@@ -434,7 +421,8 @@ export class LlmService {
 
       if (!canFallback) {
         console.error(
-          `Gemini API error after retries (${err.status}) on ${err.model}. ${err.detail ? 'Details: ' + err.detail : ''
+          `Gemini API error after retries (${err.status}) on ${err.model}. ${
+            err.detail ? 'Details: ' + err.detail : ''
           }`,
         );
 
@@ -454,7 +442,8 @@ export class LlmService {
       } catch (fallbackErr) {
         if (fallbackErr instanceof GeminiApiError) {
           console.error(
-            `Gemini fallback model also failed (${fallbackErr.status}) on ${fallbackErr.model}. ${fallbackErr.detail ? 'Details: ' + fallbackErr.detail : ''
+            `Gemini fallback model also failed (${fallbackErr.status}) on ${fallbackErr.model}. ${
+              fallbackErr.detail ? 'Details: ' + fallbackErr.detail : ''
             }`,
           );
 

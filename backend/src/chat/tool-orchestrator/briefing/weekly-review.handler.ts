@@ -91,18 +91,11 @@ export class WeeklyReviewHandler {
     }
   }
 
-  private async buildMemorySection(
-    userId: string,
-    now: Date,
-  ): Promise<string> {
+  private async buildMemorySection(userId: string, now: Date): Promise<string> {
     try {
       const [listed, searched] = await Promise.all([
         this.memoryService.listMemories(userId),
-        searchOpenLoopMemories(
-          this.memoryService,
-          userId,
-          MAX_MEMORY_LINES,
-        ),
+        searchOpenLoopMemories(this.memoryService, userId, MAX_MEMORY_LINES),
       ]);
 
       const cutoff = now.getTime() - MEMORY_LOOKBACK_MS;

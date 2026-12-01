@@ -64,10 +64,7 @@ export class WritingDeskService implements OnModuleDestroy {
     }));
   }
 
-  async getDraft(
-    userId: string,
-    id: number,
-  ): Promise<WritingDraft | null> {
+  async getDraft(userId: string, id: number): Promise<WritingDraft | null> {
     const uid = userId.trim();
     if (!uid || !Number.isFinite(id) || id <= 0) {
       return null;
@@ -135,10 +132,8 @@ export class WritingDeskService implements OnModuleDestroy {
       throw new Error('body must not be empty');
     }
 
-    const toneProvided = Object.prototype.hasOwnProperty.call(input, 'tone');
-    const nextTone = toneProvided
-      ? normalizeTone(input.tone)
-      : existing.tone;
+    const toneProvided = 'tone' in input;
+    const nextTone = toneProvided ? normalizeTone(input.tone) : existing.tone;
 
     const bodyChanged = nextBody !== existing.body;
     const toneChanged = nextTone !== existing.tone;
@@ -223,11 +218,7 @@ function parseVersions(raw: unknown): WritingDraftVersion[] {
       continue;
     }
     const tone =
-      typeof obj.tone === 'string'
-        ? obj.tone
-        : obj.tone === null
-          ? null
-          : null;
+      typeof obj.tone === 'string' ? obj.tone : obj.tone === null ? null : null;
     const savedAt =
       typeof obj.savedAt === 'string' && obj.savedAt.trim()
         ? obj.savedAt

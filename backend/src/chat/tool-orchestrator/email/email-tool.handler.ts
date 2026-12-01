@@ -96,7 +96,6 @@ export class EmailToolHandler {
     userId: string,
     message: string,
     envelope: IntentEnvelope,
-    _conversationId?: string,
   ): Promise<ToolReplyInput> {
     return handleEmailDraftFollowUp(this.sendDeps(), userId, message, envelope);
   }
@@ -173,12 +172,7 @@ export class EmailToolHandler {
       envelope.intent === 'email_draft_revise' ||
       isEmailDraftDeleteRequest(message, envelope)
     ) {
-      return this.handleEmailDraftFollowUp(
-        userId,
-        message,
-        envelope,
-        conversationId,
-      );
+      return this.handleEmailDraftFollowUp(userId, message, envelope);
     }
 
     if (envelope.intent === 'email_draft') {

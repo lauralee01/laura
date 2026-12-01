@@ -3,9 +3,7 @@ import type { DateTime } from 'luxon';
 export const DEFAULT_EVENT_DURATION_MILLISECONDS = 60 * 60 * 1000;
 
 /** Optional override for the user default meeting length (ms). */
-export function defaultEventDurationMs(
-  meetingMinutes?: number,
-): number {
+export function defaultEventDurationMs(meetingMinutes?: number): number {
   if (
     typeof meetingMinutes === 'number' &&
     Number.isFinite(meetingMinutes) &&

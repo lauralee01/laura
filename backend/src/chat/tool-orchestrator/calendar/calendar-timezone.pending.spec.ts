@@ -44,9 +44,11 @@ describe('calendar missing-timezone pending', () => {
               defaultMeetingMinutes: 60,
             })),
             getToolPendingMap: jest.fn(async () => ({ ...toolMap })),
-            saveToolPendingMap: jest.fn(async (_sid: string, tools: ToolPendingMap) => {
-              toolMap = { ...tools };
-            }),
+            saveToolPendingMap: jest.fn(
+              async (_sid: string, tools: ToolPendingMap) => {
+                toolMap = { ...tools };
+              },
+            ),
           },
         },
         {
@@ -73,9 +75,7 @@ describe('calendar missing-timezone pending', () => {
   });
 
   it('resolveTimeZone returns null when user has no timezone', async () => {
-    await expect(
-      timezoneService.resolveTimeZone('sess-1'),
-    ).resolves.toBeNull();
+    await expect(timezoneService.resolveTimeZone('sess-1')).resolves.toBeNull();
   });
 
   it('list sets calendar_list pending and asks for timezone', async () => {

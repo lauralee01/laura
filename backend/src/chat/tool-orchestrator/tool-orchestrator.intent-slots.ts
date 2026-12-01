@@ -14,9 +14,7 @@ const CALENDAR_LIST_MODES = new Set<CalendarListMode>([
 
 const DEFAULT_CALENDAR_LIST_MODE: CalendarListMode = 'upcoming';
 
-function isCalendarListMode(
-  value: string,
-): value is CalendarListMode {
+function isCalendarListMode(value: string): value is CalendarListMode {
   return CALENDAR_LIST_MODES.has(value as CalendarListMode);
 }
 
@@ -47,9 +45,7 @@ export function getSlotNumber(
 ): number | null {
   const value = envelope?.slots?.[key];
 
-  return typeof value === 'number' && Number.isFinite(value)
-    ? value
-    : null;
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 /**
@@ -113,9 +109,7 @@ export function getSlotListMode(
 /**
  * Reads dayOffset from flat slots or nested `slots.day.dayOffset`.
  */
-export function getListDayOffset(
-  envelope: IntentEnvelope | undefined,
-): number {
+export function getListDayOffset(envelope: IntentEnvelope | undefined): number {
   const flat = getSlotNumber(envelope, 'dayOffset');
   if (flat !== null) {
     return flat;
@@ -144,9 +138,7 @@ export function getSlotTimeZone(
     return null;
   }
 
-  return DateTime.now().setZone(timeZone).isValid
-    ? timeZone
-    : null;
+  return DateTime.now().setZone(timeZone).isValid ? timeZone : null;
 }
 
 /**
@@ -160,10 +152,7 @@ export function getSlotSelectedIndex(
     return null;
   }
 
-  const selectedIndex = getSlotNumber(
-    envelope,
-    'selectedIndex',
-  );
+  const selectedIndex = getSlotNumber(envelope, 'selectedIndex');
 
   if (
     selectedIndex === null ||

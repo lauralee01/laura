@@ -79,17 +79,16 @@ export class MemoryController {
     }
 
     try {
-      const memory = await this.memoryService.updateMemory(
-        userId,
-        id,
-        content,
-      );
+      const memory = await this.memoryService.updateMemory(userId, id, content);
       if (!memory) {
         throw new NotFoundException('Memory not found');
       }
       return { memory };
     } catch (err: unknown) {
-      if (err instanceof NotFoundException || err instanceof BadRequestException) {
+      if (
+        err instanceof NotFoundException ||
+        err instanceof BadRequestException
+      ) {
         throw err;
       }
       const message = err instanceof Error ? err.message : 'Update failed';

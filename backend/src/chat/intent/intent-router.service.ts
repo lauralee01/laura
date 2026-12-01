@@ -31,8 +31,7 @@ function buildClassifierUserMessage(
     lines.push('Recent conversation:');
 
     for (const turn of context.history.slice(-6)) {
-      const speaker =
-        turn.role === 'user' ? 'User' : 'Assistant';
+      const speaker = turn.role === 'user' ? 'User' : 'Assistant';
 
       /*
        * Cap turn size so the classifier does not echo huge draft bodies
@@ -55,9 +54,7 @@ function buildClassifierUserMessage(
 
   if (context.userTimeZone?.trim()) {
     lines.push('');
-    lines.push(
-      `User session timezone: ${context.userTimeZone.trim()}`,
-    );
+    lines.push(`User session timezone: ${context.userTimeZone.trim()}`);
   }
 
   return lines.join('\n');
@@ -72,15 +69,14 @@ function buildClassifierUserMessage(
  */
 @Injectable()
 export class IntentRouterService {
-  constructor(private readonly llm: LlmService) { }
+  constructor(private readonly llm: LlmService) {}
 
   /**
    * Minimum confidence required before ChatService performs
    * tool orchestration from the classifier result.
    */
   getToolRoutingMinConfidence(): number {
-    const raw =
-      process.env.INTENT_TOOL_MIN_CONFIDENCE?.trim();
+    const raw = process.env.INTENT_TOOL_MIN_CONFIDENCE?.trim();
 
     if (!raw) {
       return 0.6;
@@ -98,15 +94,12 @@ export class IntentRouterService {
   async classify(
     context: IntentClassificationContext,
   ): Promise<IntentEnvelope> {
-    const systemPrompt =
-      buildIntentClassificationSystemPrompt();
+    const systemPrompt = buildIntentClassificationSystemPrompt();
 
-    const userMessage =
-      buildClassifierUserMessage(context);
+    const userMessage = buildClassifierUserMessage(context);
 
     const classifierModel =
-      process.env.GEMINI_MODEL?.trim() ||
-      'gemini-2.5-flash-lite';
+      process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash-lite';
 
     const raw = await this.llm.generate({
       model: classifierModel,

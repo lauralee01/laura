@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { WritingDeskService } from '../../../writing-desk/writing-desk.service';
 import { UserPreferencesService } from '../../user-preferences.service';
-import { toolOk, toolText, type ToolReplyInput } from '../../action-receipt.types';
+import {
+  toolOk,
+  toolText,
+  type ToolReplyInput,
+} from '../../action-receipt.types';
 import type { IntentEnvelope } from '../../intent/intent.types';
 
 /** Short commands are not draft bodies; pasted content usually is longer. */

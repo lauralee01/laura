@@ -103,8 +103,6 @@ export async function exchangeRefreshTokenForAccess(
     );
   }
 
-  logger.log(
-    `[OAuth] token refresh OK expires_in=${json.expires_in ?? '?'}s`,
-  );
+  logger.log(`[OAuth] token refresh OK expires_in=${json.expires_in ?? '?'}s`);
   return json;
 }

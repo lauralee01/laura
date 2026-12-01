@@ -64,10 +64,7 @@ function resolveCorrectedEnd(params: {
 
     if (existingEnd.isValid) {
       return correctedStart.plus({
-        milliseconds: getPositiveDurationOrDefault(
-          existingStart,
-          existingEnd,
-        ),
+        milliseconds: getPositiveDurationOrDefault(existingStart, existingEnd),
       });
     }
   }
@@ -124,9 +121,7 @@ export function mergeTimeOnlyUpdateOntoEventDay(
     return null;
   }
 
-  if (
-    extractedNewStart.startOf('day').equals(existingStart.startOf('day'))
-  ) {
+  if (extractedNewStart.startOf('day').equals(existingStart.startOf('day'))) {
     return null;
   }
 

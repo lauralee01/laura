@@ -19,7 +19,7 @@ export class CalendarPendingDeleteFlow {
   constructor(
     private readonly calendarService: CalendarService,
     private readonly pendingRequestService: PendingRequestService,
-  ) { }
+  ) {}
 
   async handle(
     userId: string,
@@ -28,13 +28,8 @@ export class CalendarPendingDeleteFlow {
     envelope?: IntentEnvelope,
   ): Promise<ToolReplyInput> {
     if (envelope?.intent === 'pending_cancel') {
-      await this.pendingRequestService.clearPending(
-        userId,
-        'calendar_delete',
-      );
-      return (
-        'Okay — I won’t delete anything. Ask again when you want to remove an event.'
-      );
+      await this.pendingRequestService.clearPending(userId, 'calendar_delete');
+      return 'Okay — I won’t delete anything. Ask again when you want to remove an event.';
     }
 
     const p = pendingDelete.payload;
@@ -50,9 +45,7 @@ export class CalendarPendingDeleteFlow {
       }
 
       if (!opt) {
-        return (
-          `Reply with a number 1–${p.options.length} for the event to delete, or say cancel.`
-        );
+        return `Reply with a number 1–${p.options.length} for the event to delete, or say cancel.`;
       }
 
       await this.pendingRequestService.setPending<PendingCalendarDeletePayload>(
@@ -82,11 +75,7 @@ export class CalendarPendingDeleteFlow {
 
     if (envelope?.intent === 'pending_confirm') {
       try {
-        await this.calendarService.deleteEvent(
-          userId,
-          p.calendarId,
-          p.eventId,
-        );
+        await this.calendarService.deleteEvent(userId, p.calendarId, p.eventId);
         await this.pendingRequestService.clearPending(
           userId,
           'calendar_delete',

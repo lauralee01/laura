@@ -1,8 +1,6 @@
 import type { IntentEnvelope } from '../../intent/intent.types';
 
-export function getIntentTitleHint(
-  envelope?: IntentEnvelope,
-): string | null {
+export function getIntentTitleHint(envelope?: IntentEnvelope): string | null {
   const titleHint = envelope?.slots?.titleHint;
 
   if (typeof titleHint !== 'string') {
@@ -16,8 +14,7 @@ export function resolveMutationTitleKeywords(params: {
   extractedTitleKeyword: string | null | undefined;
   intentTitleHint: string | null;
 }): string {
-  const normalizedExtractedTitleKeyword =
-    params.extractedTitleKeyword?.trim();
+  const normalizedExtractedTitleKeyword = params.extractedTitleKeyword?.trim();
 
   if (normalizedExtractedTitleKeyword) {
     return normalizedExtractedTitleKeyword;

@@ -7,7 +7,7 @@ export class MemoryPersistenceService {
   constructor(
     private readonly llmService: LlmService,
     private readonly memoryService: MemoryService,
-  ) { }
+  ) {}
 
   async writeExtractedMemoriesIfAny(
     userId: string | undefined,
@@ -20,8 +20,7 @@ export class MemoryPersistenceService {
       return;
     }
 
-    const extractedMemories =
-      await this.extractMemoriesToWrite(message);
+    const extractedMemories = await this.extractMemoriesToWrite(message);
 
     if (extractedMemories.length === 0) {
       return;

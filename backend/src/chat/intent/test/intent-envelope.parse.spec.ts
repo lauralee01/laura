@@ -34,13 +34,15 @@ describe('parseIntentEnvelopeFromModelText', () => {
   });
 
   it('extracts JSON from surrounding text', () => {
-    const raw = 'Here you go: {"version":1,"intent":"calendar_list","slots":{}} thanks';
+    const raw =
+      'Here you go: {"version":1,"intent":"calendar_list","slots":{}} thanks';
     const e = parseIntentEnvelopeFromModelText(raw);
     expect(e.intent).toBe('calendar_list');
   });
 
   it('parses JSON inside markdown code fences', () => {
-    const raw = '```json\n{"version":1,"intent":"email_draft_revise","confidence":1,"missingSlots":[],"slots":{}}\n```';
+    const raw =
+      '```json\n{"version":1,"intent":"email_draft_revise","confidence":1,"missingSlots":[],"slots":{}}\n```';
     const e = parseIntentEnvelopeFromModelText(raw);
     expect(e.intent).toBe('email_draft_revise');
   });

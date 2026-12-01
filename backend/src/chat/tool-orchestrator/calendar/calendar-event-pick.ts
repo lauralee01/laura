@@ -34,8 +34,7 @@ export function scoreTitleMatch(query: string, title: string): number {
    * short titles when the user types most of the title.
    */
   if (t.includes(q) || q.includes(t)) {
-    const ratio =
-      Math.min(q.length, t.length) / Math.max(q.length, t.length);
+    const ratio = Math.min(q.length, t.length) / Math.max(q.length, t.length);
     return 70 + ratio * 25;
   }
 

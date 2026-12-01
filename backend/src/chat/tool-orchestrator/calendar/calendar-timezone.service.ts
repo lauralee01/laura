@@ -10,7 +10,7 @@ export const CALENDAR_TIMEZONE_PROMPT =
 
 @Injectable()
 export class CalendarTimezoneService {
-  constructor(private readonly userPreferences: UserPreferencesService) { }
+  constructor(private readonly userPreferences: UserPreferencesService) {}
 
   /**
    * Resolves timezone from the intent slot first, then user prefs.
@@ -27,8 +27,7 @@ export class CalendarTimezoneService {
       return requestTimeZone;
     }
 
-    const storedTimeZone =
-      await this.userPreferences.getTimeZone(userId);
+    const storedTimeZone = await this.userPreferences.getTimeZone(userId);
 
     if (!storedTimeZone?.trim()) {
       return null;

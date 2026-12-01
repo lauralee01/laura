@@ -10,7 +10,10 @@ export function resolveUserTimeZone(
   return trimmed || fallback;
 }
 
-export function formatCurrentDateTime(timeZone: string, at = new Date()): string {
+export function formatCurrentDateTime(
+  timeZone: string,
+  at = new Date(),
+): string {
   return new Intl.DateTimeFormat('en-US', {
     timeZone,
     weekday: 'long',

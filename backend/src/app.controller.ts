@@ -13,7 +13,6 @@ import {
   isUserTone,
   normalizeMeetingMinutes,
   type UserPrefs,
-  type UserTone,
 } from './chat/user-prefs.types';
 import { getUserId } from './common/user/user-id';
 import { Public } from './auth/public.decorator';
@@ -39,9 +38,7 @@ export class AppController {
   }
 
   @Get('me/preferences')
-  async getPreferences(@Req() req: Request): Promise<
-    { ok: true } & UserPrefs
-  > {
+  async getPreferences(@Req() req: Request): Promise<{ ok: true } & UserPrefs> {
     const userId = getUserId(req);
     const prefs = await this.userPreferences.getUserPrefs(userId);
     return { ok: true, ...prefs };
@@ -58,10 +55,7 @@ export class AppController {
     }
 
     if (typeof body?.timeZone === 'string' && body.timeZone.trim()) {
-      await this.userPreferences.setTimeZone(
-        userId,
-        body.timeZone.trim(),
-      );
+      await this.userPreferences.setTimeZone(userId, body.timeZone.trim());
     }
 
     if (body && 'location' in body) {
@@ -83,10 +77,7 @@ export class AppController {
           'tone must be one of: warm, concise, casual',
         );
       }
-      await this.userPreferences.setTone(
-        userId,
-        body.tone as UserTone,
-      );
+      await this.userPreferences.setTone(userId, body.tone);
     }
 
     if (body?.defaultMeetingMinutes !== undefined) {
@@ -96,10 +87,7 @@ export class AppController {
           'defaultMeetingMinutes must be an integer between 15 and 180',
         );
       }
-      await this.userPreferences.setDefaultMeetingMinutes(
-        userId,
-        minutes,
-      );
+      await this.userPreferences.setDefaultMeetingMinutes(userId, minutes);
     }
 
     const prefs = await this.userPreferences.getUserPrefs(userId);

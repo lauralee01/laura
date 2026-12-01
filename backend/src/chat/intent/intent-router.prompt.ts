@@ -4,9 +4,7 @@ import {
 } from './intent.types';
 
 export function buildIntentClassificationSystemPrompt(): string {
-  const intentList = INTENT_IDS
-    .map((id) => `- "${id}"`)
-    .join('\n');
+  const intentList = INTENT_IDS.map((id) => `- "${id}"`).join('\n');
 
   return `
 You are the intent router for Laura, a personal AI assistant.

@@ -19,14 +19,16 @@ describe('clarify routing policy', () => {
   it('computes canned-only-when-gated-blocked the same way ChatService does', () => {
     const minToolConfidence = 0.6;
 
-    const shouldCan =
-      (intent: string, confidenceKnown: boolean, confidence: number) => {
-        const isKnownLow =
-          confidenceKnown && confidence < minToolConfidence;
-        const isGatedToolBlocked =
-          isConfidenceGatedIntent(intent as never) && isKnownLow;
-        return isGatedToolBlocked;
-      };
+    const shouldCan = (
+      intent: string,
+      confidenceKnown: boolean,
+      confidence: number,
+    ) => {
+      const isKnownLow = confidenceKnown && confidence < minToolConfidence;
+      const isGatedToolBlocked =
+        isConfidenceGatedIntent(intent as never) && isKnownLow;
+      return isGatedToolBlocked;
+    };
 
     expect(shouldCan('clarify', true, 0.2)).toBe(false);
     expect(shouldCan('general_chat', true, 0.2)).toBe(false);

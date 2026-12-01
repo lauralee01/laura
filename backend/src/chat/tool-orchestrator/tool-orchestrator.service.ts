@@ -39,7 +39,7 @@ export class ToolOrchestratorService {
     private readonly weeklyReviewHandler: WeeklyReviewHandler,
     private readonly writingDeskTools: WritingDeskToolHandler,
     private readonly pendingFlow: ToolPendingFlowService,
-  ) { }
+  ) {}
 
   handleMorningBriefingIntent(
     userId: string,
@@ -92,10 +92,7 @@ export class ToolOrchestratorService {
     userId: string,
     envelope?: IntentEnvelope,
   ): Promise<string> {
-    return this.calendarListHandler.handleCalendarListIntent(
-      userId,
-      envelope,
-    );
+    return this.calendarListHandler.handleCalendarListIntent(userId, envelope);
   }
 
   handleCalendarCreateIntent(
@@ -152,14 +149,8 @@ export class ToolOrchestratorService {
     userId: string,
     message: string,
     envelope: IntentEnvelope,
-    conversationId?: string,
   ): Promise<ToolReplyInput> {
-    return this.emailTools.handleEmailDraftFollowUp(
-      userId,
-      message,
-      envelope,
-      conversationId,
-    );
+    return this.emailTools.handleEmailDraftFollowUp(userId, message, envelope);
   }
 
   handleWebSearchIntent(

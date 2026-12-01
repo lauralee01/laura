@@ -108,7 +108,7 @@ export function shouldClearWebSearchLocationPending(
   return (
     family === 'calendar' ||
     family === 'email' ||
-    family === 'chat' && intent === 'current_datetime'
+    (family === 'chat' && intent === 'current_datetime')
   );
 }
 
@@ -116,9 +116,7 @@ export function shouldClearWebSearchLocationPending(
  * Whether a web_search_missing_location pending should treat this turn as the
  * location answer (vs clearing and routing freshly).
  */
-export function shouldResumeWebSearchLocation(
-  intent?: IntentId,
-): boolean {
+export function shouldResumeWebSearchLocation(intent?: IntentId): boolean {
   if (!intent) return true;
   if (shouldClearWebSearchLocationPending(intent)) return false;
   const family = familyForIntent(intent);
@@ -132,9 +130,7 @@ export function shouldResumeWebSearchLocation(
 }
 
 /** Clear writing-desk body pending when the user clearly switched topics. */
-export function shouldClearWritingDeskBodyPending(
-  intent?: IntentId,
-): boolean {
+export function shouldClearWritingDeskBodyPending(intent?: IntentId): boolean {
   const family = familyForIntent(intent);
   if (family === 'pending_control' && intent === 'pending_cancel') {
     return true;
@@ -166,9 +162,7 @@ export function buildPendingHintFromSnapshot(
   const { tools, webSearch, writingDesk } = snapshot;
 
   if (webSearch?.type === 'web_search_missing_location') {
-    parts.push(
-      'Pending: web search waiting for the user town/city location.',
-    );
+    parts.push('Pending: web search waiting for the user town/city location.');
   }
   if (writingDesk?.type === 'writing_desk_awaiting_body') {
     parts.push(
@@ -186,7 +180,9 @@ export function buildPendingHintFromSnapshot(
     );
   }
   if (tools.calendar_delete) {
-    parts.push('Pending: calendar event delete (pick event or confirm delete).');
+    parts.push(
+      'Pending: calendar event delete (pick event or confirm delete).',
+    );
   }
   if (tools.calendar_update) {
     parts.push('Pending: calendar event update (pick which event to update).');
@@ -208,9 +204,9 @@ export function buildPendingHintFromSnapshot(
 export function hasCalendarPending(tools: ToolPendingMap): boolean {
   return Boolean(
     tools.calendar_update ||
-      tools.calendar_delete ||
-      tools.calendar_create ||
-      tools.calendar_list ||
-      tools.calendar_mutate_tz,
+    tools.calendar_delete ||
+    tools.calendar_create ||
+    tools.calendar_list ||
+    tools.calendar_mutate_tz,
   );
 }

@@ -87,16 +87,10 @@ export async function handleEmailDraftFollowUp(
         'email_send',
       );
     if (pendingSend) {
-      return revisePendingEmailDraftNow(
-        deps,
-        userId,
-        pendingSend,
-        message,
-      );
+      return revisePendingEmailDraftNow(deps, userId, pendingSend, message);
     }
 
-    const remembered =
-      await deps.userPreferences.getLastEmailDraft(userId);
+    const remembered = await deps.userPreferences.getLastEmailDraft(userId);
     if (remembered) {
       const synthetic: PendingRequest<PendingEmailSendPayload> = {
         actionType: 'email_send',

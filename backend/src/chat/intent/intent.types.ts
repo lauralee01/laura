@@ -68,15 +68,12 @@ export const CONFIDENCE_GATED_INTENTS = [
   'email_draft_delete',
 ] as const satisfies readonly IntentId[];
 
-export type ConfidenceGatedIntent =
-  (typeof CONFIDENCE_GATED_INTENTS)[number];
+export type ConfidenceGatedIntent = (typeof CONFIDENCE_GATED_INTENTS)[number];
 
 export function isConfidenceGatedIntent(
   intent: IntentId,
 ): intent is ConfidenceGatedIntent {
-  return (CONFIDENCE_GATED_INTENTS as readonly string[]).includes(
-    intent,
-  );
+  return (CONFIDENCE_GATED_INTENTS as readonly string[]).includes(intent);
 }
 
 /** Input to Stage-1 classify (expand when pending state is serialized for the model). */

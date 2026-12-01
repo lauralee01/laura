@@ -24,10 +24,7 @@ export function resolvePendingListRange(
   pendingListRequest: PendingCalendarListPayload,
 ): CalendarRange {
   if (pendingListRequest.mode === 'week') {
-    return getMonToSunRangeLocal(
-      nowLocal,
-      pendingListRequest.weekOffset ?? 0,
-    );
+    return getMonToSunRangeLocal(nowLocal, pendingListRequest.weekOffset ?? 0);
   }
 
   if (pendingListRequest.mode === 'month') {
@@ -45,17 +42,11 @@ export function resolvePendingListRange(
   }
 
   if (pendingListRequest.mode === 'day') {
-    return getSingleDayRangeLocal(
-      nowLocal,
-      pendingListRequest.dayOffset ?? 0,
-    );
+    return getSingleDayRangeLocal(nowLocal, pendingListRequest.dayOffset ?? 0);
   }
 
   if (pendingListRequest.mode === 'next_days') {
-    return getNextDaysRangeLocal(
-      nowLocal,
-      pendingListRequest.spanDays ?? 2,
-    );
+    return getNextDaysRangeLocal(nowLocal, pendingListRequest.spanDays ?? 2);
   }
 
   if (pendingListRequest.mode === 'past') {
