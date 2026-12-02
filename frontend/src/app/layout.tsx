@@ -12,9 +12,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-/**
- * Metadata
- */
 
 export const metadata: Metadata = {
   title: "laura — personalized AI assistant",
