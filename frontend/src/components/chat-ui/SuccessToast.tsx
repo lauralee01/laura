@@ -1,7 +1,6 @@
 type Props = {
   message: string;
   onDismiss: () => void;
-  /** Stacking order when multiple panels may show toasts. */
   zClassName?: string;
 };
 
