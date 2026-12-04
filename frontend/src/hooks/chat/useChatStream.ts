@@ -10,6 +10,12 @@ import { sendChatMessageStream } from '@/lib/chat-api';
 import type { StoredChatMessage } from '@/lib/chat-types';
 import { isAbortError, shouldRefreshGoogleStatus } from './utils';
 
+/**
+ * This hook is used to manage the chat stream.
+ * @param {Options} options - The options for the hook.
+ * @returns {Object} The hook object.
+ */
+
 type Options = {
   accountReady: boolean;
   conversationId: string | undefined;
