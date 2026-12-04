@@ -11,6 +11,12 @@ import {
 } from '@/lib/chat-api';
 import type { StoredChatMessage } from '@/lib/chat-types';
 
+/**
+ * This hook is used to manage the chat threads.
+ * @param {Options} options - The options for the hook.
+ * @returns {Object} The hook object.
+ */
+
 type Options = {
   accountReady: boolean;
   conversationId: string | undefined;
