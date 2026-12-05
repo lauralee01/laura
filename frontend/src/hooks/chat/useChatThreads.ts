@@ -9,6 +9,7 @@ import {
   renameConversation as renameConversationApi,
 } from '@/lib/chat-api';
 
+
 /**
  * Sidebar actions: open / new / rename / delete + drawer open state.
  * Conversation list state stays in the parent composer.
