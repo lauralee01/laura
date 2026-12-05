@@ -7,13 +7,7 @@ import {
   fetchChatHistory,
   fetchConversations,
   renameConversation as renameConversationApi,
-  type ConversationSummary,
 } from '@/lib/chat-api';
-import type { StoredChatMessage } from '@/lib/chat-types';
-
-/**
- * This hook manages the chat threads and the sidebar UI.
- */
 
 /**
  * Sidebar actions: open / new / rename / delete + drawer open state.
