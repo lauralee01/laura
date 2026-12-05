@@ -9,12 +9,7 @@ type Options = {
   streaming: boolean;
 };
 
-/**
- * Stick-to-bottom scroll for the transcript. Auto-scroll only while the user
- * is already near the bottom so reading older messages is not yanked down.
- * @param {Options} options - The options for the hook.
- * @returns {Object} The hook object.
- */
+
 export function useChatScroll({
   messagesLength,
   loading,
