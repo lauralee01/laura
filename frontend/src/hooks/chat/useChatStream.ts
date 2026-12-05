@@ -11,10 +11,6 @@ import type { StoredChatMessage } from '@/lib/chat-types';
 import { isAbortError, shouldRefreshGoogleStatus } from './utils';
 
 
-/**
- * This hook manages the chat stream and the in-flight send/stream lifecycle.
- */
-
 type Options = {
   accountReady: boolean;
   conversationId: string | undefined;
