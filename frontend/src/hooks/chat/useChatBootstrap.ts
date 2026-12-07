@@ -22,6 +22,17 @@ type Options = {
 /**
  * Checks the signed-in user, then loads conversations and history.
  * Signed-out visitors are sent to `/login`.
+ * 
+ * @param setConversations - A function to set the conversations.
+ * @param setMessages - A function to set the messages.
+ * @param setConversationId - A function to set the conversation ID.
+ * @param setError - A function to set the error.
+ * @param onUnmountAbort - A function to abort the chat on unmount.
+ */
+
+/**
+ * Checks the signed-in user, then loads conversations and history.
+ * Signed-out visitors are sent to `/login`.
  */
 export function useChatBootstrap({
   setConversations,
