@@ -9,15 +9,6 @@ type Options = {
   streaming: boolean;
 };
 
-/**
- * Handles scrolling behavior for chat messages.
- * 
- * @param messagesLength - The number of messages in the chat.
- * @param loading - Whether the chat is loading.
- * @param initializing - Whether the chat is initializing.
- * @param streaming - Whether the chat is streaming.
- */
-
 export function useChatScroll({
   messagesLength,
   loading,
