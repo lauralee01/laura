@@ -23,11 +23,6 @@ type Options = {
  * Checks the signed-in user, then loads conversations and history.
  * Signed-out visitors are sent to `/login`.
  */
-
-/**
- * Checks the signed-in user, then loads conversations and history.
- * Signed-out visitors are sent to `/login`.
- */
 export function useChatBootstrap({
   setConversations,
   setMessages,
