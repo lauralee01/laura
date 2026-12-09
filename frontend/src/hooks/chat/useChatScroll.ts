@@ -9,6 +9,15 @@ type Options = {
   streaming: boolean;
 };
 
+/**
+ * Custom hook to handle chat scrolling behavior.
+ * @param messagesLength - The number of messages in the chat.
+ * @param loading - Whether the chat is loading.
+ * @param initializing - Whether the chat is initializing.
+ * @param streaming - Whether the chat is streaming.
+ * @returns An object containing the bottom reference, scroll container reference, update stick to bottom function, and pin to bottom function.
+ */
+
 export function useChatScroll({
   messagesLength,
   loading,
