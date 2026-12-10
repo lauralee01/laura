@@ -25,7 +25,7 @@ type Options = {
  * 
  * @param param0 
  * @returns 
- */
+ 
 /**
  * In-flight send/stream lifecycle: abort, optimistic user turn, token chunks.
  */
