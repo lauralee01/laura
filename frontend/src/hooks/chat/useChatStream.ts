@@ -10,10 +10,6 @@ import { sendChatMessageStream } from '@/lib/chat-api';
 import type { StoredChatMessage } from '@/lib/chat-types';
 import { isAbortError, shouldRefreshGoogleStatus } from './utils';
 
-/**
- * In-flight send/stream lifecycle: abort, optimistic user turn, token chunks.
- */
-
 type Options = {
   accountReady: boolean;
   conversationId: string | undefined;
