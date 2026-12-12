@@ -9,13 +9,6 @@ type Options = {
   streaming: boolean;
 };
 
-/**
- * This hook is used to scroll the chat container to the bottom when a new message is added.
- * It also handles the case where the user is scrolling up and the chat container is not at the bottom.
- * It also handles the case where the user is scrolling down and the chat container is at the bottom.
- * It also handles the case where the user is scrolling up and the chat container is at the bottom.
- * It also handles the case where the user is scrolling down and the chat container is not at the bottom.
- * It also handles the case where the user is scrolling up and the chat container is at the bottom.    */
 
 export function useChatScroll({
   messagesLength,
