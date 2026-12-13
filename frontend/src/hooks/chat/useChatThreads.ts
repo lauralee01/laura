@@ -7,8 +7,27 @@ import {
   fetchChatHistory,
   fetchConversations,
   renameConversation as renameConversationApi,
+  type ConversationSummary,
 } from '@/lib/chat-api';
+import type { StoredChatMessage } from '@/lib/chat-types';
 
+type Options = {
+  accountReady: boolean;
+  conversationId: string | undefined;
+  conversationIdRef: React.MutableRefObject<string | undefined>;
+  messagesRef: React.MutableRefObject<StoredChatMessage[]>;
+  loading: boolean;
+  streaming: boolean;
+  setConversationId: (value: string | undefined) => void;
+  setMessages: React.Dispatch<React.SetStateAction<StoredChatMessage[]>>;
+  setConversations: React.Dispatch<
+    React.SetStateAction<ConversationSummary[]>
+  >;
+  setError: (value: string | null) => void;
+  setInitializing: (value: boolean) => void;
+  abortActiveStream: () => void;
+  pinToBottom: () => void;
+};
 
 /**
  * Sidebar actions: open / new / rename / delete + drawer open state.
