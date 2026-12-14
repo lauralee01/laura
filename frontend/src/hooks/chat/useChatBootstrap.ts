@@ -20,6 +20,12 @@ type Options = {
 };
 
 /**
+ * 
+ * @param param0 
+ * @returns 
+ */
+
+/**
  * Checks the signed-in user, then loads conversations and history.
  * Signed-out visitors are sent to `/login`.
  */
