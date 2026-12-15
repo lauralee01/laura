@@ -145,13 +145,43 @@ export class UserPreferencesService implements OnModuleDestroy {
     return parsePendingDocument(res.rows[0]?.pending_action ?? null);
   }
 
-  private async writePendingDocument(
+  private async updatePendingDocument(
     userId: string,
-    doc: UserPendingDocument,
+    mutate: (doc: UserPendingDocument) => void,
   ): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
 
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      // A first-time user has no row for SELECT FOR UPDATE to lock.
+      await client.query(
+        `INSERT INTO user_preferences (user_id, updated_at)
+         VALUES ($1, NOW()) ON CONFLICT (user_id) DO NOTHING`,
+        [uid],
+      );
+      const result = await client.query<{ pending_action: unknown }>(
+        'SELECT pending_action FROM user_preferences WHERE user_id = $1 FOR UPDATE',
+        [uid],
+      );
+      const doc = parsePendingDocument(result.rows[0].pending_action);
+      mutate(doc);
+      await client.query(
+        `UPDATE user_preferences SET pending_action = $2, updated_at = NOW()
+         WHERE user_id = $1`,
+        [uid, this.serializePendingDocument(doc)],
+      );
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  private serializePendingDocument(doc: UserPendingDocument): string | null {
     const hasWebSearch = Boolean(doc.webSearch);
     const hasTools = Boolean(doc.tools && Object.keys(doc.tools).length > 0);
     const hasLastEmailDraft = Boolean(doc.lastEmailDraft?.draftId);
@@ -168,17 +198,7 @@ export class UserPreferencesService implements OnModuleDestroy {
         ? doc
         : null;
 
-    await this.pool.query(
-      `
-      INSERT INTO user_preferences (user_id, pending_action, updated_at)
-      VALUES ($1, $2, NOW())
-      ON CONFLICT (user_id)
-      DO UPDATE SET
-        pending_action = EXCLUDED.pending_action,
-        updated_at = NOW();
-      `,
-      [uid, value ? JSON.stringify(value) : null],
-    );
+    return value ? JSON.stringify(value) : null;
   }
 
   async onModuleDestroy(): Promise<void> {
@@ -336,9 +356,9 @@ export class UserPreferencesService implements OnModuleDestroy {
     userId: string,
     pendingAction: WebSearchMissingLocationPending,
   ): Promise<void> {
-    const doc = await this.readPendingDocument(userId);
-    doc.webSearch = pendingAction;
-    await this.writePendingDocument(userId, doc);
+    await this.updatePendingDocument(userId, (doc) => {
+      doc.webSearch = pendingAction;
+    });
   }
 
   async getPendingAction(
@@ -349,9 +369,9 @@ export class UserPreferencesService implements OnModuleDestroy {
   }
 
   async clearPendingAction(userId: string): Promise<void> {
-    const doc = await this.readPendingDocument(userId);
-    doc.webSearch = null;
-    await this.writePendingDocument(userId, doc);
+    await this.updatePendingDocument(userId, (doc) => {
+      doc.webSearch = null;
+    });
   }
 
   async getToolPendingMap(userId: string): Promise<ToolPendingMap> {
@@ -359,13 +379,13 @@ export class UserPreferencesService implements OnModuleDestroy {
     return { ...(doc.tools ?? {}) };
   }
 
-  async saveToolPendingMap(
+  async updateToolPendingMap(
     userId: string,
-    tools: ToolPendingMap,
+    mutate: (tools: ToolPendingMap) => void,
   ): Promise<void> {
-    const doc = await this.readPendingDocument(userId);
-    doc.tools = tools;
-    await this.writePendingDocument(userId, doc);
+    await this.updatePendingDocument(userId, (doc) => {
+      mutate((doc.tools ??= {}));
+    });
   }
 
   async getLastEmailDraft(userId: string): Promise<LastEmailDraft | null> {
@@ -381,24 +401,24 @@ export class UserPreferencesService implements OnModuleDestroy {
     const draftId = draft.draftId?.trim();
     if (!uid || !draftId) return;
 
-    const doc = await this.readPendingDocument(uid);
-    doc.lastEmailDraft = {
-      draftId,
-      recipients: draft.recipients ?? [],
-      subject: draft.subject ?? '',
-      body: draft.body ?? '',
-      updatedAt: draft.updatedAt ?? Date.now(),
-    };
-    await this.writePendingDocument(uid, doc);
+    await this.updatePendingDocument(uid, (doc) => {
+      doc.lastEmailDraft = {
+        draftId,
+        recipients: draft.recipients ?? [],
+        subject: draft.subject ?? '',
+        body: draft.body ?? '',
+        updatedAt: draft.updatedAt ?? Date.now(),
+      };
+    });
   }
 
   async clearLastEmailDraft(userId: string): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
-    const doc = await this.readPendingDocument(uid);
-    if (!doc.lastEmailDraft) return;
-    doc.lastEmailDraft = null;
-    await this.writePendingDocument(uid, doc);
+    await this.updatePendingDocument(uid, (doc) => {
+      if (!doc.lastEmailDraft) return;
+      doc.lastEmailDraft = null;
+    });
   }
 
   async findEmailContact(
@@ -431,24 +451,24 @@ export class UserPreferencesService implements OnModuleDestroy {
     if (!uid || !cid || !displayName || !addr.includes('@')) return;
 
     const key = normalizeContactName(displayName);
-    const doc = await this.readPendingDocument(uid);
-    const contacts = [...(doc.emailContacts ?? [])];
-    const idx = contacts.findIndex(
-      (c) => c.conversationId === cid && normalizeContactName(c.name) === key,
-    );
-    const next: ConversationEmailContact = {
-      name: displayName,
-      email: addr,
-      conversationId: cid,
-      updatedAt: Date.now(),
-    };
-    if (idx >= 0) {
-      contacts[idx] = next;
-    } else {
-      contacts.push(next);
-    }
-    doc.emailContacts = contacts;
-    await this.writePendingDocument(uid, doc);
+    await this.updatePendingDocument(uid, (doc) => {
+      const contacts = [...(doc.emailContacts ?? [])];
+      const idx = contacts.findIndex(
+        (c) => c.conversationId === cid && normalizeContactName(c.name) === key,
+      );
+      const next: ConversationEmailContact = {
+        name: displayName,
+        email: addr,
+        conversationId: cid,
+        updatedAt: Date.now(),
+      };
+      if (idx >= 0) {
+        contacts[idx] = next;
+      } else {
+        contacts.push(next);
+      }
+      doc.emailContacts = contacts;
+    });
   }
 
   async getAccountabilityNudge(
@@ -464,9 +484,9 @@ export class UserPreferencesService implements OnModuleDestroy {
   ): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
-    const doc = await this.readPendingDocument(uid);
-    doc.accountabilityNudge = state;
-    await this.writePendingDocument(uid, doc);
+    await this.updatePendingDocument(uid, (doc) => {
+      doc.accountabilityNudge = state;
+    });
   }
 
   async getWritingDeskPending(
@@ -482,17 +502,17 @@ export class UserPreferencesService implements OnModuleDestroy {
   ): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
-    const doc = await this.readPendingDocument(uid);
-    doc.writingDesk = pending;
-    await this.writePendingDocument(uid, doc);
+    await this.updatePendingDocument(uid, (doc) => {
+      doc.writingDesk = pending;
+    });
   }
 
   async clearWritingDeskPending(userId: string): Promise<void> {
     const uid = userId.trim();
     if (!uid) return;
-    const doc = await this.readPendingDocument(uid);
-    if (!doc.writingDesk) return;
-    doc.writingDesk = null;
-    await this.writePendingDocument(uid, doc);
+    await this.updatePendingDocument(uid, (doc) => {
+      if (!doc.writingDesk) return;
+      doc.writingDesk = null;
+    });
   }
 }

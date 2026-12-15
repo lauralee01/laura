@@ -42,9 +42,10 @@ export class PendingRequestService {
       expiresAt: now + ttlMs,
     };
 
-    const tools = await this.loadActiveTools(uid);
-    tools[next.actionType] = next as PendingRequest<unknown>;
-    await this.userPreferences.saveToolPendingMap(uid, tools);
+    await this.userPreferences.updateToolPendingMap(uid, (tools) => {
+      this.removeExpired(tools, now);
+      tools[next.actionType] = next;
+    });
   }
 
   async getPending<TPayload>(
@@ -64,13 +65,7 @@ export class PendingRequestService {
     userId: string,
     actionType: PendingActionType,
   ): Promise<void> {
-    const uid = userId.trim();
-    if (!uid) return;
-
-    const tools = await this.loadActiveTools(uid);
-    if (!(actionType in tools)) return;
-    delete tools[actionType];
-    await this.userPreferences.saveToolPendingMap(uid, tools);
+    await this.clearMany(userId, [actionType]);
   }
 
   async hasAny(
@@ -109,17 +104,10 @@ export class PendingRequestService {
     const uid = userId.trim();
     if (!uid) return;
 
-    const tools = await this.loadActiveTools(uid);
-    let changed = false;
-    for (const actionType of actionTypes) {
-      if (actionType in tools) {
-        delete tools[actionType];
-        changed = true;
-      }
-    }
-    if (changed) {
-      await this.userPreferences.saveToolPendingMap(uid, tools);
-    }
+    await this.userPreferences.updateToolPendingMap(uid, (tools) => {
+      this.removeExpired(tools, Date.now());
+      for (const actionType of actionTypes) delete tools[actionType];
+    });
   }
 
   private async loadActiveTools(userId: string): Promise<ToolPendingMap> {
@@ -132,6 +120,16 @@ export class PendingRequestService {
     tools: ToolPendingMap,
   ): Promise<ToolPendingMap> {
     const now = Date.now();
+    if (this.removeExpired(tools, now)) {
+      // The snapshot may predate a renewal. Only prune still-expired entries.
+      await this.userPreferences.updateToolPendingMap(userId, (current) => {
+        this.removeExpired(current, now);
+      });
+    }
+    return tools;
+  }
+
+  private removeExpired(tools: ToolPendingMap, now: number): boolean {
     let changed = false;
 
     for (const actionType of Object.keys(tools) as PendingActionType[]) {
@@ -142,10 +140,6 @@ export class PendingRequestService {
       }
     }
 
-    if (changed) {
-      await this.userPreferences.saveToolPendingMap(userId, tools);
-    }
-
-    return tools;
+    return changed;
   }
 }

@@ -44,9 +44,9 @@ describe('calendar missing-timezone pending', () => {
               defaultMeetingMinutes: 60,
             })),
             getToolPendingMap: jest.fn(async () => ({ ...toolMap })),
-            saveToolPendingMap: jest.fn(
-              async (_sid: string, tools: ToolPendingMap) => {
-                toolMap = { ...tools };
+            updateToolPendingMap: jest.fn(
+              async (_sid: string, mutate: (tools: ToolPendingMap) => void) => {
+                mutate(toolMap);
               },
             ),
           },
