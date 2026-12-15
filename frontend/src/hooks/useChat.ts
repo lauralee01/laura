@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ConversationSummary } from '@/lib/chat-api';
+import { useConversations } from './chat/useConversations';
 import type { StoredChatMessage } from '@/lib/chat-types';
 import { useChatBootstrap } from './chat/useChatBootstrap';
 import { useChatScroll } from './chat/useChatScroll';
@@ -14,32 +14,26 @@ import { useChatThreads } from './chat/useChatThreads';
  */
 export function useChat() {
   const [conversationId, setConversationId] = useState<string>();
-  const [conversations, setConversations] = useState<ConversationSummary[]>(
-    [],
-  );
+  const {
+    conversations,
+    refreshConversations,
+    reloadSidebar,
+    removeConversation,
+  } = useConversations();
   const [messages, setMessages] = useState<StoredChatMessage[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const conversationIdRef = useRef<string | undefined>(undefined);
-  const messagesRef = useRef<StoredChatMessage[]>([]);
-  const reloadSidebarRef = useRef<() => Promise<void>>(async () => {});
   const pinToBottomRef = useRef<() => void>(() => {});
-  const abortOnUnmountRef = useRef<() => void>(() => {});
-
   useEffect(() => {
     conversationIdRef.current = conversationId;
   }, [conversationId]);
 
-  useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
-
   const { accountReady, initializing, setInitializing } = useChatBootstrap({
-    setConversations,
+    refreshConversations,
     setMessages,
     setConversationId,
     setError,
-    onUnmountAbort: () => abortOnUnmountRef.current(),
   });
 
   const stream = useChatStream({
@@ -50,14 +44,9 @@ export function useChat() {
     setMessages,
     setConversationId,
     setError,
-    reloadSidebar: () => reloadSidebarRef.current(),
+    reloadSidebar,
     pinToBottom: () => pinToBottomRef.current(),
   });
-
-  const { abortOnUnmount } = stream;
-  useEffect(() => {
-    abortOnUnmountRef.current = abortOnUnmount;
-  }, [abortOnUnmount]);
 
   const scroll = useChatScroll({
     messagesLength: messages.length,
@@ -73,29 +62,25 @@ export function useChat() {
 
   const threads = useChatThreads({
     accountReady,
-    conversationId,
     conversationIdRef,
-    messagesRef,
     loading: stream.loading,
     streaming: stream.streaming,
     setConversationId,
     setMessages,
-    setConversations,
+    conversations,
+    removeConversation,
+    reloadSidebar,
     setError,
     setInitializing,
     abortActiveStream: stream.abortActiveStream,
     pinToBottom: scroll.pinToBottom,
   });
 
-  const { reloadSidebar } = threads;
-  useEffect(() => {
-    reloadSidebarRef.current = reloadSidebar;
-  }, [reloadSidebar]);
-
   const isBusy =
     stream.loading ||
     stream.streaming ||
     threads.creatingConversation ||
+    threads.deletingConversation ||
     initializing;
 
   return {

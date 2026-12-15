@@ -1,22 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import {
-  fetchChatHistory,
-  fetchConversations,
-  type ConversationSummary,
-} from '@/lib/chat-api';
+import { fetchChatHistory } from '@/lib/chat-api';
 import { redirectToLogin } from '@/lib/api-client';
 import { fetchMe } from '@/lib/auth-api';
 import type { StoredChatMessage } from '@/lib/chat-types';
 import { syncBrowserTimeZone } from '@/lib/user-prefs';
 
 type Options = {
-  setConversations: (value: ConversationSummary[]) => void;
+  refreshConversations: () => Promise<unknown>;
   setMessages: (value: StoredChatMessage[]) => void;
   setConversationId: (value: string | undefined) => void;
   setError: (value: string | null) => void;
-  onUnmountAbort?: () => void;
 };
 
 /**
@@ -24,11 +19,10 @@ type Options = {
  * Signed-out visitors are sent to `/login`.
  */
 export function useChatBootstrap({
-  setConversations,
+  refreshConversations,
   setMessages,
   setConversationId,
   setError,
-  onUnmountAbort,
 }: Options) {
   const [accountReady, setSessionReady] = useState(false);
   const [initializing, setInitializing] = useState(true);
@@ -57,7 +51,7 @@ export function useChatBootstrap({
         const [, conversationsResult, historyResult] =
           await Promise.allSettled([
             syncBrowserTimeZone(),
-            fetchConversations(),
+            refreshConversations(),
             fetchChatHistory(),
           ]);
 
@@ -66,10 +60,6 @@ export function useChatBootstrap({
         }
 
         setSessionReady(true);
-
-        if (conversationsResult.status === 'fulfilled') {
-          setConversations(conversationsResult.value);
-        }
 
         if (historyResult.status === 'fulfilled') {
           setMessages(historyResult.value.messages);
@@ -105,11 +95,8 @@ export function useChatBootstrap({
 
     return () => {
       cancelled = true;
-      onUnmountAbort?.();
     };
-    // Mount-only bootstrap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [refreshConversations, setMessages, setConversationId, setError]);
 
   return {
     accountReady,

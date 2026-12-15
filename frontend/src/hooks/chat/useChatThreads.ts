@@ -5,7 +5,6 @@ import {
   createConversation,
   deleteConversation as deleteConversationApi,
   fetchChatHistory,
-  fetchConversations,
   renameConversation as renameConversationApi,
   type ConversationSummary,
 } from '@/lib/chat-api';
@@ -13,16 +12,14 @@ import type { StoredChatMessage } from '@/lib/chat-types';
 
 type Options = {
   accountReady: boolean;
-  conversationId: string | undefined;
   conversationIdRef: React.MutableRefObject<string | undefined>;
-  messagesRef: React.MutableRefObject<StoredChatMessage[]>;
   loading: boolean;
   streaming: boolean;
   setConversationId: (value: string | undefined) => void;
   setMessages: React.Dispatch<React.SetStateAction<StoredChatMessage[]>>;
-  setConversations: React.Dispatch<
-    React.SetStateAction<ConversationSummary[]>
-  >;
+  conversations: ConversationSummary[];
+  removeConversation: (id: string) => void;
+  reloadSidebar: () => Promise<ConversationSummary[] | undefined>;
   setError: (value: string | null) => void;
   setInitializing: (value: boolean) => void;
   abortActiveStream: () => void;
@@ -35,33 +32,23 @@ type Options = {
  */
 export function useChatThreads({
   accountReady,
-  conversationId,
   conversationIdRef,
-  messagesRef,
   loading,
   streaming,
   setConversationId,
   setMessages,
-  setConversations,
+  conversations,
+  removeConversation,
+  reloadSidebar,
   setError,
   setInitializing,
   abortActiveStream,
   pinToBottom,
 }: Options) {
   const [creatingConversation, setCreatingConversation] = useState(false);
+  const [deletingConversation, setDeletingConversation] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const openThreadRequestIdRef = useRef(0);
-
-  const reloadSidebar = useCallback(async () => {
-    try {
-      setConversations(await fetchConversations());
-    } catch (error: unknown) {
-      console.warn(
-        '[chat-sidebar] Failed to refresh conversations:',
-        error,
-      );
-    }
-  }, [setConversations]);
 
   useEffect(() => {
     function handleEscapeKey(event: KeyboardEvent): void {
@@ -82,8 +69,6 @@ export function useChatThreads({
         return;
       }
 
-      const previousConversationId = conversationIdRef.current;
-      const previousMessages = messagesRef.current;
       const requestId = ++openThreadRequestIdRef.current;
 
       setInitializing(true);
@@ -109,12 +94,6 @@ export function useChatThreads({
           threadError,
         );
 
-        /*
-         * Keep the prior transcript selected — never leave "B highlighted
-         * with A's messages" after a failed load.
-         */
-        setConversationId(previousConversationId);
-        setMessages(previousMessages);
         setError('Could not load this chat.');
       } finally {
         if (requestId === openThreadRequestIdRef.current) {
@@ -123,9 +102,7 @@ export function useChatThreads({
       }
     },
     [
-      conversationIdRef,
       loading,
-      messagesRef,
       pinToBottom,
       accountReady,
       setConversationId,
@@ -229,45 +206,44 @@ export function useChatThreads({
       }
 
       setError(null);
-
+      setDeletingConversation(true);
       try {
-        if (conversationId === id) {
-          abortActiveStream();
-        }
-
         await deleteConversationApi(id);
+        removeConversation(id);
+        const refreshed = reloadSidebar();
+        if (conversationIdRef.current !== id) return;
 
-        const updatedConversationList = await fetchConversations();
-        setConversations(updatedConversationList);
-
-        if (conversationId !== id) {
+        // Never restore a deleted transcript if loading the next chat fails.
+        openThreadRequestIdRef.current += 1;
+        setConversationId(undefined);
+        setMessages([]);
+        const list = (await refreshed) ?? conversations;
+        if (
+          conversationIdRef.current !== undefined &&
+          conversationIdRef.current !== id
+        )
           return;
-        }
-
-        if (updatedConversationList.length === 0) {
-          openThreadRequestIdRef.current += 1;
-          setConversationId(undefined);
-          setMessages([]);
-          return;
-        }
-
-        await openThread(updatedConversationList[0].id);
+        const next = list.find((item) => item.id !== id);
+        if (next) await openThread(next.id);
       } catch (deleteError: unknown) {
         setError(
           deleteError instanceof Error
             ? deleteError.message
             : 'Could not delete chat.',
         );
+      } finally {
+        setDeletingConversation(false);
       }
     },
     [
-      abortActiveStream,
-      conversationId,
+      conversations,
+      conversationIdRef,
+      removeConversation,
+      reloadSidebar,
       loading,
       openThread,
       accountReady,
       setConversationId,
-      setConversations,
       setError,
       setMessages,
       streaming,
@@ -276,9 +252,9 @@ export function useChatThreads({
 
   return {
     creatingConversation,
+    deletingConversation,
     sidebarOpen,
     setSidebarOpen,
-    reloadSidebar,
     handleNewChat,
     selectConversation,
     renameConversation,

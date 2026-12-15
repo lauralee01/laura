@@ -2,6 +2,7 @@
 
 import {
   useCallback,
+  useEffect,
   useRef,
   useState,
   type FormEvent,
@@ -18,7 +19,7 @@ type Options = {
   setMessages: React.Dispatch<React.SetStateAction<StoredChatMessage[]>>;
   setConversationId: (value: string | undefined) => void;
   setError: (value: string | null) => void;
-  reloadSidebar: () => Promise<void>;
+  reloadSidebar: () => Promise<unknown>;
   pinToBottom: () => void;
 };
 
@@ -53,8 +54,8 @@ export function useChatStream({
     setStatusLabel(null);
   }, []);
 
-  const abortOnUnmount = useCallback(() => {
-    streamAbortRef.current?.abort();
+  useEffect(() => {
+    return () => streamAbortRef.current?.abort();
   }, []);
 
   const sendMessage = useCallback(
@@ -269,7 +270,6 @@ export function useChatStream({
     streaming,
     statusLabel,
     abortActiveStream,
-    abortOnUnmount,
     sendMessage,
     handleSubmit,
     stopStreaming: abortActiveStream,
