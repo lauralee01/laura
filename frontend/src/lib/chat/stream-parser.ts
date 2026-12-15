@@ -1,0 +1,106 @@
+import { parseActionReceipt, type ActionReceipt } from '../action-receipt';
+import { parseConfirmPrompt, type ConfirmPrompt } from '../confirm-prompt';
+
+export type ChatStreamResult = {
+  conversationId?: string;
+  receipt?: ActionReceipt;
+  confirmPrompt?: ConfirmPrompt;
+};
+
+function parseStatusLabel(value: unknown): string | undefined {
+  if (typeof value !== 'object' || value === null) {
+    return undefined;
+  }
+  const label = (value as { label?: unknown }).label;
+  if (typeof label !== 'string' || !label.trim()) {
+    return undefined;
+  }
+  return label.trim();
+}
+
+export async function readChatStream(
+  body: ReadableStream<Uint8Array>,
+  onChunk: (chunk: string) => void,
+  signal?: AbortSignal,
+  onStatus?: (label: string) => void,
+): Promise<ChatStreamResult> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const result: ChatStreamResult = {
+    conversationId: undefined,
+    receipt: undefined,
+    confirmPrompt: undefined,
+  };
+
+  // Laura sends one JSON object per SSE data line.
+  function consumeLine(line: string) {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('data:')) return;
+    const jsonStr = trimmed.slice(5).trim();
+    if (!jsonStr) return;
+    let parsed: {
+      chunk?: string;
+      done?: boolean;
+      started?: boolean;
+      conversationId?: string;
+      error?: string;
+      receipt?: unknown;
+      confirmPrompt?: unknown;
+      status?: unknown;
+    };
+
+    try {
+      parsed = JSON.parse(jsonStr) as typeof parsed;
+    } catch {
+      throw new Error('Chat stream returned a malformed event.');
+    }
+
+    if (parsed.error) {
+      throw new Error(parsed.error);
+    }
+
+    if (parsed.started) {
+      return;
+    }
+
+    const statusLabel = parseStatusLabel(parsed.status);
+    if (statusLabel) {
+      onStatus?.(statusLabel);
+    }
+
+    if (parsed.chunk) {
+      onChunk(parsed.chunk);
+    }
+
+    const receipt = parseActionReceipt(parsed.receipt);
+    if (receipt) result.receipt = receipt;
+    const prompt = parseConfirmPrompt(parsed.confirmPrompt);
+    if (prompt) result.confirmPrompt = prompt;
+    if (parsed.done && parsed.conversationId) {
+      result.conversationId = parsed.conversationId;
+    }
+  }
+
+  try {
+    while (true) {
+      if (signal?.aborted) {
+        throw new DOMException('The operation was aborted.', 'AbortError');
+      }
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) consumeLine(line);
+    }
+    consumeLine(buffer + decoder.decode());
+    return result;
+  } catch (error) {
+    await reader.cancel().catch(() => undefined);
+    throw error;
+  } finally {
+    reader.releaseLock();
+  }
+}
