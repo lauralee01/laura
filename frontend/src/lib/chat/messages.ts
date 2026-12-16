@@ -5,6 +5,7 @@ import type { StoredChatMessage } from '../chat-types';
 import type { ChatStreamResult } from './stream-parser';
 
 export type ChatMessageInput = {
+  approvalId?: string;
   message: string;
   conversationId?: string;
   history?: StoredChatMessage[];
@@ -31,6 +32,7 @@ export async function sendChatMessage(
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      approvalId: input.approvalId,
       conversationId: input.conversationId,
       message: input.message,
       history: input.history,

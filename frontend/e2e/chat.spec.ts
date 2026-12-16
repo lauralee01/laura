@@ -48,6 +48,24 @@ test.describe('chat', () => {
     ).toBeVisible();
   });
 
+  test('Send returns the revision displayed on the email preview', async ({ page }) => {
+    await signUpViaApi(page);
+    await fakeChatStream(page, [
+      { chunk: 'Review draft' },
+      { confirmPrompt: { kind: 'email_send', approvalId: 'revision-1',
+        confirmLabel: 'Send', cancelLabel: 'Cancel', confirmText: 'send', cancelText: 'cancel' } },
+      { done: true, conversationId: 'thread-1' },
+    ]);
+    await page.goto('/');
+    await page.getByLabel('Message', { exact: true }).fill('Draft an email');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    const sent = page.waitForRequest('**/api/chat/stream');
+    await page.getByRole('button', {name:'Send',exact:true}).click();
+    expect((await sent).postDataJSON()).toMatchObject({
+      conversationId: 'thread-1', approvalId: 'revision-1', message: 'send',
+    });
+  });
+
   test('a failed reply shows an error the user can dismiss', async ({
     page,
   }) => {

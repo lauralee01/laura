@@ -106,6 +106,7 @@ export function useChatStream({
           confirmPrompt,
         } = await sendChatMessageStream(
           {
+            approvalId: messages.at(-1)?.confirmPrompt?.approvalId,
             conversationId: submitConversationId,
             message: submittedText,
             history: priorHistory,

@@ -16,6 +16,7 @@ export async function sendChatMessageStream(
     headers: { 'Content-Type': 'application/json' },
     signal,
     body: JSON.stringify({
+      approvalId: input.approvalId,
       conversationId: input.conversationId,
       message: input.message,
       history: input.history,

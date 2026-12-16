@@ -4,6 +4,7 @@ export type ConfirmPromptKind =
   | 'email_recipient';
 
 export type ConfirmPrompt = {
+  approvalId?: string;
   kind: ConfirmPromptKind;
   confirmLabel: string;
   cancelLabel: string;
@@ -25,6 +26,7 @@ export function parseConfirmPrompt(
   }
 
   const raw = value as {
+    approvalId?: unknown;
     kind?: unknown;
     confirmLabel?: unknown;
     cancelLabel?: unknown;
@@ -49,6 +51,7 @@ export function parseConfirmPrompt(
   }
 
   return {
+    approvalId: typeof raw.approvalId === 'string' ? raw.approvalId : undefined,
     kind: raw.kind as ConfirmPromptKind,
     confirmLabel: raw.confirmLabel.trim(),
     cancelLabel: raw.cancelLabel.trim(),

@@ -21,6 +21,7 @@ test('decodes split events and metadata without a trailing newline', async () =>
   };
   const confirmPrompt = {
     kind: 'email_send',
+    approvalId: 'draft-revision-1',
     confirmLabel: 'Send',
     cancelLabel: 'Cancel',
     confirmText: 'yes',
