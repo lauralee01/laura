@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, NotFoundException, OnModuleDestroy } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
 import { LlmChatTurn } from '../llm/llm.service';
@@ -176,6 +176,7 @@ export class ChatHistoryService implements OnModuleDestroy {
       if (existing.rows[0]?.id) {
         return incomingId;
       }
+      throw new NotFoundException('Conversation not found');
     }
 
     // Fetch ONLY the latest conversation ID.
@@ -291,9 +292,18 @@ export class ChatHistoryService implements OnModuleDestroy {
     }
     const res = await this.pool.query(
       `
-      DELETE FROM conversations
-      WHERE id = $1 AND user_id = $2
-      RETURNING id;
+      WITH removed AS (
+        DELETE FROM conversations
+        WHERE id = $1 AND user_id = $2
+        RETURNING id, user_id
+      ), cleanup AS (
+        UPDATE user_preferences AS prefs
+        SET pending_action = prefs.pending_action #- ARRAY['emailThreads', removed.id::text]
+        FROM removed
+        WHERE prefs.user_id = removed.user_id
+          AND prefs.pending_action->'emailThreads' ? removed.id::text
+      )
+      SELECT id FROM removed;
       `,
       [cid, uid],
     );

@@ -1,3 +1,9 @@
+import { emailTurn } from '../src/chat/email-thread';
+import { publishDraft } from '../src/chat/tool-orchestrator/email/email-draft-create';
+import { handlePendingEmailSendTurn } from '../src/chat/tool-orchestrator/email/email-send-flow';
+import type { EmailService } from '../src/integrations/email/email.service';
+import type { IntentEnvelope } from '../src/chat/intent/intent.types';
+import { ChatHistoryService } from '../src/chat/chat-history.service';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { UserPreferencesService } from '../src/chat/user-preferences.service';
@@ -9,6 +15,7 @@ const databaseSuite = connectionString ? describe : describe.skip;
 databaseSuite('PostgreSQL pending state', () => {
   const schema = 'pending_' + randomUUID().replaceAll('-', '');
   const db = new Pool({ connectionString });
+  let history: ChatHistoryService;
   let prefs: UserPreferencesService;
   let requests: PendingRequestService;
 
@@ -17,11 +24,15 @@ databaseSuite('PostgreSQL pending state', () => {
     await db.query(`CREATE TABLE ${schema}.user_preferences (
       user_id text PRIMARY KEY, pending_action jsonb, updated_at timestamptz
     )`);
+    await db.query(`CREATE TABLE ${schema}.conversations (
+      id uuid PRIMARY KEY, user_id text, updated_at timestamptz DEFAULT now()
+    )`);
     const url = new URL(connectionString!);
     url.searchParams.set('options', '-c search_path=' + schema);
     const previous = process.env.DATABASE_URL;
     try {
       process.env.DATABASE_URL = url.href;
+      history = new ChatHistoryService();
       prefs = new UserPreferencesService();
       requests = new PendingRequestService(prefs);
     } finally {
@@ -31,6 +42,7 @@ databaseSuite('PostgreSQL pending state', () => {
   });
 
   afterAll(async () => {
+    await history?.onModuleDestroy();
     await prefs?.onModuleDestroy();
     await db.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     await db.end();
@@ -85,5 +97,111 @@ databaseSuite('PostgreSQL pending state', () => {
     await requests.setPending(id, { ...base, actionType });
     await requests.activateToolsSnapshot(id, stale);
     expect(await requests.getPending(id, actionType)).toBeTruthy();
+  });
+
+  function scenario() {
+    const user = randomUUID();
+    const sendDraft = jest.fn().mockResolvedValue({ messageId: 'sent' });
+    const draft = (draftId: string) => ({
+      draftId,
+      body: 'hello',
+      recipients: [draftId + '@example.com'],
+      subject: draftId,
+    });
+    const deps = {
+      userPreferences: prefs,
+      pendingRequestService: requests,
+      emailService: {
+        sendDraft,
+        reviseDraftEmail: jest
+          .fn()
+          .mockResolvedValue({ ...draft('A'), body: 'changed' }),
+      } as unknown as EmailService,
+    };
+    const publish = (conversationId: string) =>
+      emailTurn.run({ conversationId }, () =>
+        publishDraft(deps, user, 'draft', draft(conversationId)),
+      );
+    const respond = (
+      conversationId: string,
+      approvalId?: string,
+      intent: IntentEnvelope['intent'] = 'email_send_confirm',
+    ) =>
+      emailTurn.run({ conversationId, approvalId }, () =>
+        handlePendingEmailSendTurn(deps, user, 'yes', {
+          version: 1,
+          intent,
+          confidence: 1,
+          confidenceKnown: true,
+          slots: {},
+          missingSlots: [],
+        }),
+      );
+    return { user, sendDraft, publish, respond };
+  }
+
+  it('isolates tabs and consumes the approved revision once under concurrent requests', async () => {
+    const { user, sendDraft, publish, respond } = scenario();
+    const [a, b] = await Promise.all([publish('A'), publish('B')]);
+    await respond('B', a.approvalId);
+    expect(sendDraft).not.toHaveBeenCalled();
+    await Promise.all([respond('A', a.approvalId), respond('A', a.approvalId)]);
+    expect(sendDraft).toHaveBeenCalledTimes(1);
+    expect(sendDraft).toHaveBeenCalledWith(user, 'A');
+    await respond('B', b.approvalId);
+    expect(sendDraft).toHaveBeenLastCalledWith(user, 'B');
+  });
+
+  it('re-prompts after reload and rejects the old revision even with the same Gmail draft ID', async () => {
+    const { sendDraft, publish, respond } = scenario();
+    const a = await publish('A');
+    const revised = await respond('A', a.approvalId, 'email_draft_revise');
+    expect(revised).toMatchObject({
+      confirmPrompt: { approvalId: expect.any(String) },
+    });
+    await respond('A', a.approvalId);
+    const preview = await respond('A');
+    expect(preview).toMatchObject({ text: expect.stringContaining('changed') });
+    expect(sendDraft).not.toHaveBeenCalled();
+    if (!preview || typeof preview === 'string') throw Error('Missing preview');
+    await respond('A', preview.confirmPrompt?.approvalId);
+    expect(sendDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps cancelled drafts only in their own thread and rejects replay', async () => {
+    const { user, sendDraft, publish, respond } = scenario();
+    const a = await publish('A');
+    await respond('A', a.approvalId, 'pending_cancel');
+    await respond('A', a.approvalId);
+    expect(sendDraft).not.toHaveBeenCalled();
+    const remembered = (conversationId: string) =>
+      emailTurn.run({ conversationId }, () => prefs.getLastEmailDraft(user));
+    expect(await remembered('B')).toBeNull();
+    expect(await remembered('A')).toMatchObject({ draftId: 'A' });
+  });
+
+  it('does not retry an ambiguous Gmail outcome', async () => {
+    const { sendDraft, publish, respond } = scenario();
+    const a = await publish('A');
+    sendDraft.mockRejectedValueOnce(new Error('timeout'));
+    expect(await respond('A', a.approvalId)).toMatch(/check gmail/i);
+    await respond('A', a.approvalId);
+    expect(sendDraft).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a deleted thread even when a newer thread exists', async () => {
+    const { user, publish } = scenario();
+    const deleted = await history.ensureConversation(user);
+    await publish(deleted!);
+    await history.deleteConversation(user, deleted!);
+    expect(
+      await emailTurn.run({ conversationId: deleted! }, () =>
+        prefs.getLastEmailDraft(user),
+      ),
+    ).toBeNull();
+    await history.ensureConversation(user);
+    await expect(history.ensureConversation(user, deleted!)).rejects.toThrow(
+      'Conversation not found',
+    );
   });
 });

@@ -59,14 +59,14 @@ describe('EmailToolHandler draft delete', () => {
   let handler: EmailToolHandler;
   let deleteDraft: jest.Mock;
   let clearPending: jest.Mock;
-  let clearLastEmailDraft: jest.Mock;
+  let claimEmailDraft: jest.Mock;
   let getPending: jest.Mock;
   let getLastEmailDraft: jest.Mock;
 
   beforeEach(async () => {
     deleteDraft = jest.fn().mockResolvedValue(undefined);
     clearPending = jest.fn().mockResolvedValue(undefined);
-    clearLastEmailDraft = jest.fn().mockResolvedValue(undefined);
+    claimEmailDraft = jest.fn().mockResolvedValue(true);
     getPending = jest.fn().mockResolvedValue(null);
     getLastEmailDraft = jest.fn().mockResolvedValue({
       draftId: 'draft-1',
@@ -101,7 +101,7 @@ describe('EmailToolHandler draft delete', () => {
           useValue: {
             getLastEmailDraft,
             setLastEmailDraft: jest.fn(),
-            clearLastEmailDraft,
+            claimEmailDraft,
           },
         },
       ],
@@ -118,8 +118,12 @@ describe('EmailToolHandler draft delete', () => {
     );
 
     expect(deleteDraft).toHaveBeenCalledWith('sess-1', 'draft-1');
-    expect(clearPending).toHaveBeenCalledWith('sess-1', 'email_send');
-    expect(clearLastEmailDraft).toHaveBeenCalledWith('sess-1');
+    expect(claimEmailDraft).toHaveBeenCalledWith(
+      'sess-1',
+      'draft-1',
+      undefined,
+    );
+    expect(clearPending).not.toHaveBeenCalled();
     expect(reply).toEqual(
       expect.objectContaining({
         text: expect.stringMatching(/deleted/i),

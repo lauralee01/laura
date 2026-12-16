@@ -3,6 +3,7 @@ import {
   Injectable,
   OnModuleDestroy,
 } from '@nestjs/common';
+import { emailTurn, threadView, storeThread } from './email-thread';
 import { Pool } from 'pg';
 import { IANAZone } from 'luxon';
 import {
@@ -81,7 +82,7 @@ export class UserPreferencesService implements OnModuleDestroy {
       return this.emptyBootstrap();
     }
 
-    const doc = parsePendingDocument(row.pending_action ?? null);
+    const doc = threadView(parsePendingDocument(row.pending_action ?? null));
     return {
       timeZone: row.timezone ?? null,
       location: row.location ?? null,
@@ -142,7 +143,9 @@ export class UserPreferencesService implements OnModuleDestroy {
       [uid],
     );
 
-    return parsePendingDocument(res.rows[0]?.pending_action ?? null);
+    return threadView(
+      parsePendingDocument(res.rows[0]?.pending_action ?? null),
+    );
   }
 
   private async updatePendingDocument(
@@ -165,8 +168,11 @@ export class UserPreferencesService implements OnModuleDestroy {
         'SELECT pending_action FROM user_preferences WHERE user_id = $1 FOR UPDATE',
         [uid],
       );
-      const doc = parsePendingDocument(result.rows[0].pending_action);
+      const doc = threadView(
+        parsePendingDocument(result.rows[0].pending_action),
+      );
       mutate(doc);
+      storeThread(doc);
       await client.query(
         `UPDATE user_preferences SET pending_action = $2, updated_at = NOW()
          WHERE user_id = $1`,
@@ -189,6 +195,7 @@ export class UserPreferencesService implements OnModuleDestroy {
     const hasAccountabilityNudge = Boolean(doc.accountabilityNudge?.memoryId);
     const hasWritingDesk = Boolean(doc.writingDesk?.type);
     const value =
+      Object.keys(doc.emailThreads ?? {}).length ||
       hasWebSearch ||
       hasTools ||
       hasLastEmailDraft ||
@@ -384,8 +391,48 @@ export class UserPreferencesService implements OnModuleDestroy {
     mutate: (tools: ToolPendingMap) => void,
   ): Promise<void> {
     await this.updatePendingDocument(userId, (doc) => {
-      mutate((doc.tools ??= {}));
+      const tools = (doc.tools ??= {});
+      const previous = tools.email_send;
+      mutate(tools);
+      // Publish the remembered copy and the approval in the same transaction.
+      if (tools.email_send?.approvalId && previous !== tools.email_send) {
+        doc.lastEmailDraft = {
+          ...(tools.email_send.payload as LastEmailDraft),
+          updatedAt: Date.now(),
+        };
+      }
     });
+  }
+
+  /** Consume under the existing row lock before contacting Gmail. */
+  async claimEmailDraft(
+    userId: string,
+    draftId: string,
+    approvalId?: string,
+    keepDraft = false,
+  ): Promise<boolean> {
+    let claimed = false;
+    await this.updatePendingDocument(userId, (doc) => {
+      const pending = doc.tools?.email_send;
+      const expected = emailTurn.getStore()?.approvalId;
+      if (expected && expected !== approvalId) return;
+      if (pending) {
+        if (
+          !approvalId ||
+          pending.approvalId !== approvalId ||
+          pending.expiresAt <= Date.now() ||
+          (pending.payload as LastEmailDraft).draftId !== draftId
+        )
+          return;
+        delete doc.tools?.email_send;
+      } else if (approvalId || doc.lastEmailDraft?.draftId !== draftId) {
+        return;
+      }
+      if (!keepDraft && doc.lastEmailDraft?.draftId === draftId)
+        doc.lastEmailDraft = null;
+      claimed = true;
+    });
+    return claimed;
   }
 
   async getLastEmailDraft(userId: string): Promise<LastEmailDraft | null> {

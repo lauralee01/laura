@@ -24,6 +24,7 @@ type ChatMessage = {
 };
 
 type ChatRequest = {
+  approvalId?: string;
   conversationId?: string;
   message: string;
   /** Prior turns in this conversation (optional). Current user message is always `message`. */
@@ -39,6 +40,7 @@ type ChatResponse = {
     detail?: string;
   };
   confirmPrompt?: {
+    approvalId?: string;
     kind: string;
     confirmLabel: string;
     cancelLabel: string;
@@ -258,6 +260,7 @@ export class ChatController {
             res.write(`data: ${JSON.stringify({ status: { label } })}\n\n`);
           }
         },
+        body.approvalId,
       );
 
       if (abortController.signal.aborted || res.writableEnded) {
@@ -309,6 +312,15 @@ export class ChatController {
     const userId = getUserId(req);
     const conversationId = (body?.conversationId ?? '').trim();
     const history = normalizeHistory(body?.history);
-    return this.chatService.replyTo(userId, message, history, conversationId);
+    return this.chatService.replyTo(
+      userId,
+      message,
+      history,
+      conversationId,
+      undefined,
+      undefined,
+      undefined,
+      body.approvalId,
+    );
   }
 }

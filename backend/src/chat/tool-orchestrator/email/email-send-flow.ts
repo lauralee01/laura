@@ -1,3 +1,4 @@
+import { emailTurn } from '../../email-thread';
 import {
   EMAIL_SEND_CONFIRM_PROMPT,
   toolConfirm,
@@ -48,7 +49,14 @@ export async function handlePendingEmailSendTurn(
     return cancelPendingSendKeepDraft(deps, userId, pendingSend);
   }
 
-  if (envelope?.intent === 'email_send_confirm') {
+  if (
+    envelope?.intent === 'email_send_confirm' &&
+    /^(?:yes|(?:yes[, ]+)?(?:please )?send(?: (?:it|this|the email))?(?: now)?)(?: please)?[.!]?$/.test(
+      message.trim().toLowerCase(),
+    ) &&
+    pendingSend.approvalId &&
+    emailTurn.getStore()?.approvalId === pendingSend.approvalId
+  ) {
     return sendPendingEmailDraftNow(deps, userId, pendingSend);
   }
 
@@ -62,7 +70,7 @@ export async function handlePendingEmailSendTurn(
       `Subject: ${pendingSend.payload.subject}\n\n` +
       `${pendingSend.payload.body}\n\n` +
       'Reply send or yes to send it now, describe a change, or cancel.',
-    EMAIL_SEND_CONFIRM_PROMPT,
+    { ...EMAIL_SEND_CONFIRM_PROMPT, approvalId: pendingSend.approvalId },
   );
 }
 

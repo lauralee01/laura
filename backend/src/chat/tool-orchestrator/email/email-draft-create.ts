@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { EmailService } from '../../../integrations/email/email.service';
 import {
   EMAIL_SEND_CONFIRM_PROMPT,
@@ -6,7 +7,6 @@ import {
 } from '../../action-receipt.types';
 import type { PendingRequestService } from '../../pending-request.service';
 import type { UserPreferencesService } from '../../user-preferences.service';
-import type { LastEmailDraft } from '../../user-pending.types';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import type { CreateGmailDraftArgs } from './email-draft.types';
@@ -17,17 +17,27 @@ export type EmailDraftCreateDeps = {
   userPreferences: UserPreferencesService;
 };
 
-export async function rememberDraft(
-  deps: Pick<EmailDraftCreateDeps, 'userPreferences'>,
+export async function publishDraft(
+  deps: EmailDraftCreateDeps,
   userId: string,
-  draft: Pick<LastEmailDraft, 'draftId' | 'recipients' | 'subject' | 'body'>,
-): Promise<void> {
-  await deps.userPreferences.setLastEmailDraft(userId, {
-    draftId: draft.draftId,
-    recipients: draft.recipients,
-    subject: draft.subject,
-    body: draft.body,
+  originalMessage: string,
+  draft: PendingEmailSendPayload,
+) {
+  const approvalId = randomUUID();
+  await deps.pendingRequestService.setPending<PendingEmailSendPayload>(userId, {
+    actionType: 'email_send',
+    approvalId,
+    originalMessage,
+    payload: {
+      draftId: draft.draftId,
+      recipients: draft.recipients,
+      subject: draft.subject,
+      body: draft.body,
+    },
+    missingSlots: ['confirmation'],
+    collectedSlots: {},
   });
+  return { ...EMAIL_SEND_CONFIRM_PROMPT, approvalId };
 }
 
 export async function createGmailDraft(
@@ -55,28 +65,7 @@ export async function createGmailDraft(
       context: args.context,
     });
 
-    await rememberDraft(deps, userId, {
-      draftId: draft.draftId,
-      recipients: draft.recipients,
-      subject: draft.subject,
-      body: draft.body,
-    });
-
-    await deps.pendingRequestService.setPending<PendingEmailSendPayload>(
-      userId,
-      {
-        actionType: 'email_send',
-        originalMessage,
-        payload: {
-          draftId: draft.draftId,
-          recipients: draft.recipients,
-          subject: draft.subject,
-          body: draft.body,
-        },
-        missingSlots: ['confirmation'],
-        collectedSlots: {},
-      },
-    );
+    const prompt = await publishDraft(deps, userId, originalMessage, draft);
 
     const text =
       `I drafted this email in Gmail.\n\n` +
@@ -93,7 +82,7 @@ export async function createGmailDraft(
         title: 'Draft saved in Gmail',
         detail: `To: ${draft.recipients.join(', ')} · Subject: ${draft.subject}`,
       },
-      EMAIL_SEND_CONFIRM_PROMPT,
+      prompt,
     );
   } catch (e: unknown) {
     return formatToolFailureMessage('create the Gmail draft', e);

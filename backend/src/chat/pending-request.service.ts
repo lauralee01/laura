@@ -33,6 +33,7 @@ export class PendingRequestService {
     const now = Date.now();
     const ttlMs = pending.ttlMs ?? 30 * 60 * 1000;
     const next: PendingRequest<TPayload> = {
+      approvalId: pending.approvalId,
       actionType: pending.actionType,
       originalMessage: pending.originalMessage,
       payload: pending.payload,

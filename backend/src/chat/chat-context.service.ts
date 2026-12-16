@@ -28,15 +28,15 @@ export class ChatContextService {
     userId: string,
     message: string,
     history?: LlmChatTurn[],
-    conversationId?: string,
+    dbConversationId?: string,
+    ensureConversationMs = 0,
   ) {
     /*
-     * Bootstrap in parallel: conversation row + one user_preferences read
+     * Bootstrap in parallel: account + one user_preferences read
      * (tz, location, pending JSON). Tools are pruned in-memory from that row.
      */
     const bootstrapStart = performance.now();
-    const [dbConversationId, preferences, account] = await Promise.all([
-      this.chatHistoryService.ensureConversation(userId, conversationId),
+    const [preferences, account] = await Promise.all([
       userId
         ? this.userPreferences.getChatBootstrap(userId)
         : Promise.resolve({
@@ -66,7 +66,6 @@ export class ChatContextService {
         )
       : ({} as ToolPendingMap);
     const bootstrapMs = Math.round(performance.now() - bootstrapStart);
-    const ensureConversationMs = bootstrapMs;
     const prefetchMs = bootstrapMs;
 
     let historyMs = 0;

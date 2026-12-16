@@ -28,6 +28,7 @@ export type ConfirmPromptKind =
   | 'email_recipient';
 
 export type ConfirmPrompt = {
+  approvalId?: string;
   kind: ConfirmPromptKind;
   confirmLabel: string;
   cancelLabel: string;

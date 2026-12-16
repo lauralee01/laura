@@ -1,3 +1,5 @@
+import type { EmailThread } from './email-thread';
+
 export type PendingActionType =
   | 'calendar_create'
   | 'calendar_list'
@@ -21,6 +23,7 @@ export type PendingSlotName =
   | 'updateDetails';
 
 export type PendingRequest<TPayload> = {
+  approvalId?: string;
   actionType: PendingActionType;
   originalMessage: string;
   payload: TPayload;
@@ -92,6 +95,7 @@ export type AccountabilityNudgeState = {
 export type UserPendingDocument = {
   version: 1;
   webSearch?: WebSearchMissingLocationPending | null;
+  emailThreads?: Record<string, EmailThread>;
   tools?: ToolPendingMap;
   lastEmailDraft?: LastEmailDraft | null;
   emailContacts?: ConversationEmailContact[];
@@ -156,6 +160,12 @@ export function parsePendingDocument(raw: unknown): UserPendingDocument {
     return {
       version: 1,
       webSearch,
+      emailThreads:
+        obj.emailThreads &&
+        typeof obj.emailThreads === 'object' &&
+        !Array.isArray(obj.emailThreads)
+          ? (obj.emailThreads as Record<string, EmailThread>)
+          : {},
       tools,
       lastEmailDraft,
       emailContacts,

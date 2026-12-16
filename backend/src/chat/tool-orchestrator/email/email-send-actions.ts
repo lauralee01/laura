@@ -1,6 +1,5 @@
 import type { EmailService } from '../../../integrations/email/email.service';
 import {
-  EMAIL_SEND_CONFIRM_PROMPT,
   toolConfirm,
   toolOk,
   type ToolReplyInput,
@@ -12,7 +11,11 @@ import type {
 import type { UserPreferencesService } from '../../user-preferences.service';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
-import { rememberDraft } from './email-draft-create';
+import { emailTurn } from '../../email-thread';
+import { publishDraft } from './email-draft-create';
+
+const stale =
+  'That draft has changed or was already handled. Check Gmail before trying again.';
 
 export type EmailSendActionDeps = {
   emailService: EmailService;
@@ -25,8 +28,15 @@ export async function cancelPendingSendKeepDraft(
   userId: string,
   pendingSend: PendingRequest<PendingEmailSendPayload>,
 ): Promise<ToolReplyInput> {
-  await rememberDraft(deps, userId, pendingSend.payload);
-  await deps.pendingRequestService.clearPending(userId, 'email_send');
+  if (
+    !(await deps.userPreferences.claimEmailDraft(
+      userId,
+      pendingSend.payload.draftId,
+      pendingSend.approvalId,
+      true,
+    ))
+  )
+    return stale;
   return (
     'No problem — I won’t send it. The draft is still saved in Gmail if you want to review it later. ' +
     'Say “delete the draft” if you want me to remove it from Gmail.'
@@ -54,9 +64,15 @@ export async function deleteRememberedDraft(
   }
 
   try {
+    if (
+      !(await deps.userPreferences.claimEmailDraft(
+        userId,
+        remembered.draftId,
+        pendingSend?.approvalId,
+      ))
+    )
+      return stale;
     await deps.emailService.deleteDraft(userId, remembered.draftId);
-    await deps.pendingRequestService.clearPending(userId, 'email_send');
-    await deps.userPreferences.clearLastEmailDraft(userId);
 
     const to = remembered.recipients.join(', ');
     const subject = remembered.subject;
@@ -85,10 +101,17 @@ export async function sendPendingEmailDraftNow(
   pendingSend: PendingRequest<PendingEmailSendPayload>,
 ): Promise<ToolReplyInput> {
   try {
+    if (
+      !pendingSend.approvalId ||
+      emailTurn.getStore()?.approvalId !== pendingSend.approvalId ||
+      !(await deps.userPreferences.claimEmailDraft(
+        userId,
+        pendingSend.payload.draftId,
+        pendingSend.approvalId,
+      ))
+    )
+      return stale;
     await deps.emailService.sendDraft(userId, pendingSend.payload.draftId);
-
-    await deps.pendingRequestService.clearPending(userId, 'email_send');
-    await deps.userPreferences.clearLastEmailDraft(userId);
 
     const to = pendingSend.payload.recipients.join(', ');
     const subject = pendingSend.payload.subject;
@@ -102,8 +125,8 @@ export async function sendPendingEmailDraftNow(
       title: 'Email sent',
       detail: `To: ${to} · Subject: ${subject}`,
     });
-  } catch (e: unknown) {
-    return formatToolFailureMessage('send the email', e);
+  } catch {
+    return 'I couldn’t confirm delivery. Check Gmail’s Sent and Drafts folders before trying again.';
   }
 }
 
@@ -114,6 +137,14 @@ export async function revisePendingEmailDraftNow(
   message: string,
 ): Promise<ToolReplyInput> {
   try {
+    if (
+      !(await deps.userPreferences.claimEmailDraft(
+        userId,
+        pendingSend.payload.draftId,
+        pendingSend.approvalId,
+      ))
+    )
+      return stale;
     const revised = await deps.emailService.reviseDraftEmail({
       userId,
       draftId: pendingSend.payload.draftId,
@@ -123,27 +154,11 @@ export async function revisePendingEmailDraftNow(
       revisionInstruction: message,
     });
 
-    await rememberDraft(deps, userId, {
-      draftId: revised.draftId,
-      recipients: revised.recipients,
-      subject: revised.subject,
-      body: revised.body,
-    });
-
-    await deps.pendingRequestService.setPending<PendingEmailSendPayload>(
+    const prompt = await publishDraft(
+      deps,
       userId,
-      {
-        actionType: 'email_send',
-        originalMessage: pendingSend.originalMessage,
-        payload: {
-          draftId: revised.draftId,
-          recipients: revised.recipients,
-          subject: revised.subject,
-          body: revised.body,
-        },
-        missingSlots: ['confirmation'],
-        collectedSlots: {},
-      },
+      pendingSend.originalMessage,
+      revised,
     );
 
     return toolConfirm(
@@ -153,7 +168,7 @@ export async function revisePendingEmailDraftNow(
         `${revised.body}\n\n` +
         `---\n` +
         `Want me to send this version? Reply send or yes, or ask for another change.`,
-      EMAIL_SEND_CONFIRM_PROMPT,
+      prompt,
     );
   } catch (e: unknown) {
     return formatToolFailureMessage('update the Gmail draft', e);

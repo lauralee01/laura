@@ -1,3 +1,4 @@
+import { emailTurn } from './email-thread';
 import { ChatContextService, type ChatContext } from './chat-context.service';
 import { ChatPendingService } from './chat-pending.service';
 import { Injectable } from '@nestjs/common';
@@ -51,8 +52,38 @@ export class ChatService {
     onChunk?: (chunk: string) => void,
     signal?: AbortSignal,
     onStatus?: (label: string) => void,
+    approvalId?: string,
   ): Promise<ChatReply> {
     const requestStart = performance.now();
+    const id = await this.chatHistoryService.ensureConversation(
+      userId,
+      conversationId,
+    );
+    if (!id) throw new Error('Conversation unavailable');
+    return emailTurn.run({ conversationId: id, approvalId }, () =>
+      this.replyInThread(
+        userId,
+        message,
+        id,
+        requestStart,
+        history,
+        onChunk,
+        signal,
+        onStatus,
+      ),
+    );
+  }
+
+  private async replyInThread(
+    userId: string,
+    message: string,
+    conversationId: string,
+    requestStart: number,
+    history?: LlmChatTurn[],
+    onChunk?: (chunk: string) => void,
+    signal?: AbortSignal,
+    onStatus?: (label: string) => void,
+  ): Promise<ChatReply> {
     let firstTokenMs: number | undefined;
     /*
      * Only tokens actually delivered to the client. On Stop, Gemini may
@@ -79,7 +110,23 @@ export class ChatService {
       message,
       history,
       conversationId,
+      Math.round(performance.now() - requestStart),
     );
+    const approvalId = emailTurn.getStore()?.approvalId;
+    if (
+      approvalId &&
+      approvalId !== context.toolPending.email_send?.approvalId
+    ) {
+      const reply =
+        'That email approval is no longer current. Check the latest draft in Gmail before trying again.';
+      trackedOnChunk?.(reply);
+      await this.chatHistoryService.appendMessage(
+        conversationId,
+        'assistant',
+        reply,
+      );
+      return { reply, conversationId };
+    }
     const {
       conversationId: dbConversationId,
       envelope,
