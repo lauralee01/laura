@@ -1,3 +1,5 @@
+import { ChatContextService } from './chat-context.service';
+import { ChatPendingService } from './chat-pending.service';
 import { Module } from '@nestjs/common';
 import { ChatController } from './chat.controller';
 import { ChatService } from './chat.service';
@@ -48,6 +50,8 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
   controllers: [ChatController],
   providers: [
     ChatService,
+    ChatContextService,
+    ChatPendingService,
     AccountabilityNudgeService,
     ToolRoutingService,
     IntentRouterService,

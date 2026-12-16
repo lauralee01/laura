@@ -1,3 +1,5 @@
+import { ChatContextService } from './chat-context.service';
+import { ChatPendingService } from './chat-pending.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ChatService } from './chat.service';
 import { LlmService } from '../llm/llm.service';
@@ -33,6 +35,7 @@ function envelope(
 
 describe('chat pipeline intelligence regressions', () => {
   let chat: ChatService;
+  let module: TestingModule;
   let classify: jest.Mock;
   let searchMemories: jest.Mock;
   let clearMany: jest.Mock;
@@ -69,9 +72,11 @@ describe('chat pipeline intelligence regressions', () => {
       .mockResolvedValue('Could you tell me which calendar event you mean?');
     writeExtracted = jest.fn().mockResolvedValue(undefined);
 
-    const module: TestingModule = await Test.createTestingModule({
+    module = await Test.createTestingModule({
       providers: [
         ChatService,
+        ChatContextService,
+        ChatPendingService,
         ToolRoutingService,
         {
           provide: LlmService,
@@ -174,6 +179,102 @@ describe('chat pipeline intelligence regressions', () => {
     }).compile();
 
     chat = module.get(ChatService);
+  });
+
+  it('persists only the visible part of a stopped reply', async () => {
+    classify.mockResolvedValue(envelope('general_chat'));
+    const abort = new AbortController();
+    const chunk = jest.fn();
+    jest
+      .mocked(module.get(LlmService).generateStream)
+      .mockImplementation(async (_, emit) => {
+        emit('visible');
+        abort.abort();
+        emit('hidden');
+        return 'visiblehidden';
+      });
+    const result = await chat.replyTo(
+      'u',
+      'Tell me a story',
+      undefined,
+      undefined,
+      chunk,
+      abort.signal,
+    );
+    expect(result.reply).toBe('visible');
+    expect(chunk).toHaveBeenCalledTimes(1);
+    expect(
+      module.get(ChatHistoryService).appendMessage,
+    ).toHaveBeenLastCalledWith('conv-1', 'assistant', 'visible');
+  });
+
+  it('resumes a location search without repeating streamed text', async () => {
+    classify.mockResolvedValue(envelope('general_chat'));
+    const prefs = module.get(UserPreferencesService);
+    jest.mocked(prefs.getChatBootstrap).mockResolvedValueOnce({
+      ...(await prefs.getChatBootstrap('u')),
+      webSearch: { type: 'web_search_missing_location', message: 'Weather?' },
+    });
+    handleWebSearchIntent.mockImplementation(
+      async (
+        _id: string,
+        _message: string,
+        _intent: IntentEnvelope,
+        emit: (text: string) => void,
+      ) => {
+        emit('Sunny');
+        return { kind: 'reply', text: 'Sunny', streamed: true };
+      },
+    );
+    const chunk = jest.fn();
+    const result = await chat.replyTo(
+      'u',
+      ' London ',
+      undefined,
+      undefined,
+      chunk,
+    );
+    expect(prefs.setLocation).toHaveBeenCalledWith('u', 'London');
+    expect(chunk).toHaveBeenCalledTimes(1);
+    expect(result.reply).toBe('Sunny');
+    expect(
+      module.get(ChatHistoryService).appendMessage,
+    ).toHaveBeenLastCalledWith('conv-1', 'assistant', 'Sunny');
+    expect(writeExtracted).not.toHaveBeenCalled();
+  });
+
+  it('resumes a writing desk draft and returns its receipt', async () => {
+    classify.mockResolvedValue(envelope('general_chat'));
+    const prefs = module.get(UserPreferencesService);
+    jest.mocked(prefs.getChatBootstrap).mockResolvedValueOnce({
+      ...(await prefs.getChatBootstrap('u')),
+      writingDesk: {
+        type: 'writing_desk_awaiting_body',
+        title: 'Notes',
+        createdAt: 1,
+      },
+    });
+    const receipt = { kind: 'writing_draft_saved', title: 'Notes' };
+    const save = jest.fn().mockResolvedValue({ text: 'Saved', receipt });
+    module.get(ToolOrchestratorService).handleWritingDeskSaveIntent = save;
+    const chunk = jest.fn();
+    const result = await chat.replyTo(
+      'u',
+      'My draft',
+      undefined,
+      undefined,
+      chunk,
+    );
+    expect(save).toHaveBeenCalledWith(
+      'u',
+      'My draft',
+      expect.objectContaining({
+        slots: expect.objectContaining({ title: 'Notes', body: 'My draft' }),
+      }),
+    );
+    expect(result.receipt).toEqual(receipt);
+    expect(chunk).toHaveBeenCalledWith('Saved');
+    expect(llmGenerate).not.toHaveBeenCalled();
   });
 
   it('routes calendar_create reminders through the create handler with a receipt', async () => {
