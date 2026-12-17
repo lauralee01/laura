@@ -3,12 +3,21 @@ import {
   type GeminiGenerateResponse,
 } from './gemini-response';
 
+export class GeminiStreamInterrupted extends Error {
+  constructor(
+    message = 'Reply interrupted. The model did not finish its response.',
+  ) {
+    super(message);
+  }
+}
+
 export async function readGeminiStream(
   body: ReadableStream<Uint8Array>,
   onChunk: (chunk: string) => void,
   signal?: AbortSignal,
 ): Promise<string> {
   let fullReply = '';
+  let completed = false;
   const reader = body.getReader();
   try {
     const decoder = new TextDecoder('utf-8');
@@ -24,28 +33,26 @@ export async function readGeminiStream(
 
       const jsonStr = trimmed.slice(5).trim();
 
-      if (!jsonStr || jsonStr === '[DONE]') {
+      if (!jsonStr) return;
+      if (jsonStr === '[DONE]') {
+        completed = true;
         return;
       }
 
-      try {
-        const json = JSON.parse(jsonStr) as GeminiGenerateResponse;
-        const text = extractGeminiText(json);
-
-        if (!text) {
-          return;
-        }
-
+      const json = JSON.parse(jsonStr) as GeminiGenerateResponse;
+      const text = extractGeminiText(json);
+      if (text) {
         fullReply += text;
         onChunk(text);
-      } catch (error: unknown) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn('[gemini-stream] Failed to parse SSE data', {
-            error,
-            chunk: jsonStr.slice(0, 300),
-          });
-        }
       }
+      const reason = json.candidates?.[0]?.finishReason;
+      if (reason === 'MAX_TOKENS') {
+        throw new GeminiStreamInterrupted(
+          'Reply reached the length limit. Ask Laura to continue.',
+        );
+      }
+      if (reason && reason !== 'STOP') throw new GeminiStreamInterrupted();
+      if (reason === 'STOP') completed = true;
     };
 
     while (true) {
@@ -68,6 +75,11 @@ export async function readGeminiStream(
       for (const line of lines) {
         if (signal?.aborted) break;
         processDataLine(line);
+        if (completed) break;
+      }
+      if (completed) {
+        void reader.cancel().catch(() => undefined);
+        break;
       }
     }
 
@@ -76,18 +88,19 @@ export async function readGeminiStream(
      */
     buffer += decoder.decode();
 
-    if (buffer.trim()) {
+    if (!completed && !signal?.aborted && buffer.trim()) {
       processDataLine(buffer);
     }
 
+    if (!signal?.aborted && (!completed || !fullReply.trim())) {
+      throw new GeminiStreamInterrupted();
+    }
     return fullReply;
   } catch (error) {
-    if (
-      signal?.aborted ||
-      (error instanceof Error && error.name === 'AbortError')
-    )
-      return fullReply;
-    throw error;
+    await reader.cancel().catch(() => undefined);
+    if (signal?.aborted) return fullReply;
+    if (error instanceof GeminiStreamInterrupted) throw error;
+    throw new GeminiStreamInterrupted();
   } finally {
     reader.releaseLock();
   }

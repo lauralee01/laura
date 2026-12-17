@@ -11,7 +11,11 @@ const input: GenerateInput = {
 const candidate = (text: string) => ({
   candidates: [{ content: { parts: [{ text }] } }],
 });
-const event = (text: string) => 'data: ' + JSON.stringify(candidate(text));
+const event = (text: string, finishReason?: string) =>
+  'data: ' +
+  JSON.stringify({
+    candidates: [{ ...candidate(text).candidates[0], finishReason }],
+  });
 
 describe('LlmService', () => {
   const service = new LlmService();
@@ -35,7 +39,7 @@ describe('LlmService', () => {
   it('uses identical contents and generation settings for both endpoints', async () => {
     http
       .mockResolvedValueOnce(Response.json(candidate(' ok ')))
-      .mockResolvedValueOnce(new Response(event('ok')));
+      .mockResolvedValueOnce(new Response(event('ok', 'STOP')));
     await expect(service.generate(input)).resolves.toBe('ok');
     await expect(service.generateStream(input, jest.fn())).resolves.toBe('ok');
     const [plain, stream] = http.mock.calls;
@@ -107,10 +111,33 @@ describe('LlmService', () => {
     ).resolves.toBe('first');
     expect(emit).toHaveBeenCalledTimes(1);
   });
-  it('handles split Unicode, malformed data and an unterminated last event', async () => {
-    const raw = [event('café'), 'data: {', 'data: [DONE]', event(' 🌿')].join(
-      '\r\n',
+  it.each([
+    ['missing final event', event('partial')],
+    ['broken JSON', event('partial') + '\ndata: {\n' + event('rest', 'STOP')],
+    ['output limit', event('partial', 'MAX_TOKENS')],
+    ['empty body', ''],
+  ])(
+    'rejects incomplete generation (%s) without replaying it',
+    async (_, raw) => {
+      http.mockResolvedValueOnce(new Response(raw));
+      const emit = jest.fn();
+      await expect(service.generateStream(input, emit)).rejects.toThrow(
+        /interrupted|length limit/,
+      );
+      if (raw) expect(emit.mock.calls).toEqual([['partial']]);
+      expect(http).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('accepts a finish-only frame and ignores trailing data', async () => {
+    http.mockResolvedValueOnce(
+      new Response([event('ok'), event('', 'STOP'), event('extra')].join('\n')),
     );
+    await expect(service.generateStream(input, jest.fn())).resolves.toBe('ok');
+  });
+
+  it('handles split Unicode and an unterminated last event', async () => {
+    const raw = [event('café'), event(' 🌿', 'STOP')].join('\r\n');
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
         for (const byte of new TextEncoder().encode(raw))

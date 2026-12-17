@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { GeminiStreamInterrupted } from '../../../llm/gemini-stream';
 import { LlmService } from '../../../llm/llm.service';
 import { WebSearchService } from '../../../integrations/web-search/web-search.service';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
@@ -110,6 +111,7 @@ export class WebSearchToolHandler {
         ? { kind: 'reply', text, streamed: true }
         : { kind: 'reply', text };
     } catch (error: unknown) {
+      if (error instanceof GeminiStreamInterrupted) throw error;
       return {
         kind: 'reply',
         text: formatToolFailureMessage('search the web', error),

@@ -43,11 +43,7 @@ export class LlmService {
     try {
       response = await request.send(request.model, true, signal);
     } catch (error) {
-      if (
-        signal?.aborted ||
-        (error instanceof Error && error.name === 'AbortError')
-      )
-        return '';
+      if (signal?.aborted) return '';
       throw error;
     }
     if (!response.body) throw new Error('No response body from Gemini stream');

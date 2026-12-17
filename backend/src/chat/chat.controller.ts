@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { getUserId } from '../common/user/user-id';
+import { GeminiStreamInterrupted } from '../llm/gemini-stream';
 import { ChatService } from './chat.service';
 import { ChatHistoryService } from './chat-history.service';
 import { AccountabilityNudgeService } from './accountability-nudge.service';
@@ -294,7 +295,9 @@ export class ChatController {
       }
       const errorMessage =
         err instanceof Error ? err.message : 'An error occurred';
-      res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
+      res.write(
+        `data: ${JSON.stringify({ error: errorMessage, interrupted: err instanceof GeminiStreamInterrupted })}\n\n`,
+      );
       res.end();
     } finally {
       req.off('close', onClientClose);
