@@ -273,6 +273,16 @@ export function useChatStream({
     ],
   );
 
+  const stopStreaming = useCallback(() => {
+    if (!streamAbortRef.current) return;
+    abortActiveStream();
+    setMessages((prev) => {
+      const last = prev.at(-1);
+      if (!last) return prev;
+      return [...prev.slice(0, -1), { ...last, stopped: true }];
+    });
+  }, [abortActiveStream, setMessages]);
+
   const handleSubmit = useCallback(
     async (event: FormEvent) => {
       event.preventDefault();
@@ -290,6 +300,6 @@ export function useChatStream({
     abortActiveStream,
     sendMessage,
     handleSubmit,
-    stopStreaming: abortActiveStream,
+    stopStreaming,
   };
 }

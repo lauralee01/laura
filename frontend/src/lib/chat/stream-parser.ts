@@ -35,6 +35,10 @@ export async function readChatStream(
   onStatus?: (label: string) => void,
 ): Promise<ChatStreamResult> {
   const reader = body.getReader();
+  const cancel = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', cancel, { once: true });
   const decoder = new TextDecoder();
   let buffer = '';
   let completed = false;
@@ -121,6 +125,8 @@ export async function readChatStream(
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? '';
       for (const line of lines) {
+        if (signal?.aborted)
+          throw new DOMException('The operation was aborted.', 'AbortError');
         consumeLine(line);
         if (completed) {
           // A terminal event is authoritative even if the connection stays open.
@@ -144,6 +150,7 @@ export async function readChatStream(
       throw error;
     throw new ChatStreamInterrupted(undefined, result.receipt);
   } finally {
+    signal?.removeEventListener('abort', cancel);
     reader.releaseLock();
   }
 }

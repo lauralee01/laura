@@ -94,6 +94,46 @@ test.describe('chat', () => {
     }));
   }
 
+  for (const partial of ['', 'Once upon a time']) {
+    test('Stop cancels ' + (partial ? 'mid-reply' : 'while thinking') + ' and releases the composer', async ({ page }) => {
+      await mockChatSession(page);
+      await page.addInitScript((text) => {
+        const nativeFetch = window.fetch.bind(window);
+        let first = true;
+        window.fetch = async (url, init) => {
+          if (!String(url).endsWith('/chat/stream')) return nativeFetch(url, init);
+          if (!first) return new Response('data: {"chunk":"Next answer"}\n\ndata: {"done":true}\n\n');
+          first = false;
+          init?.signal?.addEventListener('abort', () => {
+            document.body.dataset.fetchAborted = 'yes';
+          });
+          return new Response(new ReadableStream({
+            start(controller) {
+              const event = text ? { chunk: text } : { status: { label: 'Still thinking' } };
+              controller.enqueue(new TextEncoder().encode('data: ' + JSON.stringify(event) + '\n\n'));
+            },
+            cancel() { document.body.dataset.readerCancelled = 'yes'; },
+          }));
+        };
+      }, partial);
+      await page.goto('/');
+      const box = page.getByLabel('Message', { exact: true });
+      await box.fill('Tell me a story');
+      await box.press('Enter');
+      await expect(page.getByText(partial || 'Still thinking')).toBeVisible();
+      await page.getByRole('button', { name: 'Stop generating' }).click();
+      await expect(page.locator('body')).toHaveAttribute('data-fetch-aborted', 'yes');
+      await expect(page.locator('body')).toHaveAttribute('data-reader-cancelled', 'yes');
+      await expect(page.getByText('Generation stopped')).toBeVisible();
+      await expect(page.getByText('Reply interrupted')).toHaveCount(0);
+      if (partial) await expect(page.getByText(partial)).toBeVisible();
+      await expect(box).toBeEditable();
+      await box.fill('Continue');
+      await box.press('Enter');
+      await expect(page.getByText('Next answer')).toBeVisible();
+    });
+  }
+
   test('an interrupted reply stays visible and can be continued without replay', async ({page}) => {
     await mockChatSession(page);
     const requests: Array<{message: string; history: {content: string}[]}> = [];

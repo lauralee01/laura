@@ -163,6 +163,11 @@ export const ChatMessageList = memo(function ChatMessageList({
                     </span>
                   )}
                 </div>
+                {m.stopped && (
+                  <p role="status" className="mt-1 text-xs text-ink-muted">
+                    Generation stopped
+                  </p>
+                )}
                 {m.interrupted && (
                   <p role="status" className="mt-1 text-xs text-ink-muted">
                     {m.role === 'assistant' ? 'Reply interrupted' : 'No reply confirmed'}
