@@ -1,3 +1,4 @@
+import { chatTurn } from '../common/chat-turn';
 import { LlmService, LlmToolError, type GenerateInput } from './llm.service';
 
 const input: GenerateInput = {
@@ -100,6 +101,40 @@ describe('LlmService', () => {
     ).rejects.toMatchObject({ status: 503 });
     expect(http).toHaveBeenCalledTimes(1);
   });
+  it('cancels an idle nested stream without waiting for another token', async () => {
+    const abort = new AbortController();
+    const cancel = jest.fn();
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(event('partial') + '\n'));
+      },
+      cancel,
+    });
+    http.mockResolvedValueOnce(new Response(body));
+    const result = chatTurn.run(
+      { conversationId: 'thread', signal: abort.signal },
+      () =>
+        service.generateStream(input, () => setImmediate(() => abort.abort())),
+    );
+    await expect(result).resolves.toBe('partial');
+    expect(http.mock.calls[0][1]?.signal).toBe(abort.signal);
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+  });
+
+  it('does not start a retry or fallback after Stop', async () => {
+    const abort = new AbortController();
+    http.mockResolvedValueOnce(new Response('', { status: 503 }));
+    const result = chatTurn.run(
+      { conversationId: 'thread', signal: abort.signal },
+      () => service.generate(input),
+    );
+    abort.abort();
+    await expect(result).rejects.toMatchObject({ name: 'AbortError' });
+    expect(http.mock.calls[0][1]?.signal).toBe(abort.signal);
+    expect(http).toHaveBeenCalledTimes(1);
+  });
+
   it('stops between events in a single network read', async () => {
     const abort = new AbortController();
     const emit = jest.fn(() => abort.abort());

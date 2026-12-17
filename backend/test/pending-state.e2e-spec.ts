@@ -1,4 +1,4 @@
-import { emailTurn } from '../src/chat/email-thread';
+import { chatTurn } from '../src/common/chat-turn';
 import { publishDraft } from '../src/chat/tool-orchestrator/email/email-draft-create';
 import { handlePendingEmailSendTurn } from '../src/chat/tool-orchestrator/email/email-send-flow';
 import type { EmailService } from '../src/integrations/email/email.service';
@@ -164,7 +164,7 @@ databaseSuite('PostgreSQL pending state', () => {
       } as unknown as EmailService,
     };
     const publish = (conversationId: string) =>
-      emailTurn.run({ conversationId }, () =>
+      chatTurn.run({ conversationId }, () =>
         publishDraft(deps, user, 'draft', draft(conversationId)),
       );
     const respond = (
@@ -172,7 +172,7 @@ databaseSuite('PostgreSQL pending state', () => {
       approvalId?: string,
       intent: IntentEnvelope['intent'] = 'email_send_confirm',
     ) =>
-      emailTurn.run({ conversationId, approvalId }, () =>
+      chatTurn.run({ conversationId, approvalId }, () =>
         handlePendingEmailSendTurn(deps, user, 'yes', {
           version: 1,
           intent,
@@ -220,7 +220,7 @@ databaseSuite('PostgreSQL pending state', () => {
     await respond('A', a.approvalId);
     expect(sendDraft).not.toHaveBeenCalled();
     const remembered = (conversationId: string) =>
-      emailTurn.run({ conversationId }, () => prefs.getLastEmailDraft(user));
+      chatTurn.run({ conversationId }, () => prefs.getLastEmailDraft(user));
     expect(await remembered('B')).toBeNull();
     expect(await remembered('A')).toMatchObject({ draftId: 'A' });
   });
@@ -240,7 +240,7 @@ databaseSuite('PostgreSQL pending state', () => {
     await publish(deleted!);
     await history.deleteConversation(user, deleted!);
     expect(
-      await emailTurn.run({ conversationId: deleted! }, () =>
+      await chatTurn.run({ conversationId: deleted! }, () =>
         prefs.getLastEmailDraft(user),
       ),
     ).toBeNull();

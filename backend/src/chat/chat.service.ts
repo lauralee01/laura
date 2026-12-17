@@ -1,4 +1,4 @@
-import { emailTurn } from './email-thread';
+import { chatTurn } from '../common/chat-turn';
 import { ChatContextService, type ChatContext } from './chat-context.service';
 import { ChatPendingService } from './chat-pending.service';
 import { Injectable } from '@nestjs/common';
@@ -61,17 +61,20 @@ export class ChatService {
       conversationId,
     );
     if (!id) throw new Error('Conversation unavailable');
-    const result = await emailTurn.run({ conversationId: id, approvalId }, () =>
-      this.replyInThread(
-        userId,
-        message,
-        id,
-        requestStart,
-        history,
-        onChunk,
-        signal,
-        onStatus,
-      ),
+    if (signal?.aborted) return { reply: '', conversationId: id };
+    const result = await chatTurn.run(
+      { conversationId: id, approvalId, signal },
+      () =>
+        this.replyInThread(
+          userId,
+          message,
+          id,
+          requestStart,
+          history,
+          onChunk,
+          signal,
+          onStatus,
+        ),
     );
 
     // All replies, including resumed tools, share one completion boundary.
@@ -133,7 +136,8 @@ export class ChatService {
       conversationId,
       Math.round(performance.now() - requestStart),
     );
-    const approvalId = emailTurn.getStore()?.approvalId;
+    if (signal?.aborted) return { reply: '', conversationId };
+    const approvalId = chatTurn.getStore()?.approvalId;
     if (
       approvalId &&
       approvalId !== context.toolPending.email_send?.approvalId
@@ -157,6 +161,9 @@ export class ChatService {
       trackedOnChunk,
       reportStatus,
     );
+    if (signal?.aborted && !resumed?.receipt) {
+      return { reply: streamedVisible, conversationId };
+    }
     if (resumed) {
       if (!resumed.alreadyStreamed) trackedOnChunk?.(resumed.text);
       return {
@@ -173,6 +180,10 @@ export class ChatService {
       reportStatus,
     );
 
+    // An already-dispatched action can finish after Stop. Preserve its result.
+    if (signal?.aborted && !toolResult?.receipt) {
+      return { reply: streamedVisible, conversationId };
+    }
     let reply: string;
     let llmMs: number | undefined;
     if (toolResult) {
@@ -202,13 +213,6 @@ export class ChatService {
         thinkingBudget: 0 as const,
       };
 
-      if (signal?.aborted) {
-        return {
-          reply: '',
-          conversationId: dbConversationId,
-        };
-      }
-
       const generated = trackedOnChunk
         ? await this.llmService.generateStream(
             chatLlmInput,
@@ -222,6 +226,8 @@ export class ChatService {
       reply = onChunk ? streamedVisible : generated;
     }
 
+    if (signal?.aborted)
+      return { reply, conversationId, receipt: toolResult?.receipt };
     const totalMs = Math.round(performance.now() - requestStart);
     logChatPerf({
       type: toolResult ? 'tool' : 'llm_generation',
@@ -302,6 +308,9 @@ export class ChatService {
      * Pending policy: Stage-1 intent from a different family clears stale
      * tool pending so new topics are not trapped in old multi-turn flows.
      */
+    if (chatTurn.getStore()?.signal?.aborted) {
+      return { toolResult: null, routeMs: 0, effectiveLocation };
+    }
     const interruptedActions = pendingActionsInterruptedByIntent(
       toolPending,
       envelope?.intent,

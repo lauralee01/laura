@@ -1,3 +1,4 @@
+import { setTimeout as delay } from 'node:timers/promises';
 import { GeminiApiError } from './gemini-client';
 
 const retryableStatuses = new Set([429, 500, 502, 503, 504]);
@@ -19,10 +20,12 @@ export async function withGeminiRetry(
   primary: string,
   fallback: string | undefined,
   send: (model: string) => Promise<Response>,
+  signal?: AbortSignal,
 ) {
   let model = primary;
   let retried = false;
   while (true) {
+    signal?.throwIfAborted();
     try {
       return { model, response: await send(model) };
     } catch (error) {
@@ -33,7 +36,8 @@ export async function withGeminiRetry(
         throw error;
       if (!retried) {
         retried = true;
-        await new Promise<void>((resolve) => setTimeout(resolve, 300));
+        if (signal) await delay(300, undefined, { signal });
+        else await new Promise<void>((resolve) => setTimeout(resolve, 300));
         continue;
       }
       if (!fallback || model === fallback) throw error;

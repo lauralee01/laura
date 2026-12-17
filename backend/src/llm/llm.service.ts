@@ -1,3 +1,4 @@
+import { turnSignal } from '../common/chat-turn';
 import { Injectable } from '@nestjs/common';
 import { createGeminiRequest, GeminiApiError } from './gemini-client';
 import { parseGeminiReply } from './gemini-response';
@@ -14,12 +15,15 @@ export {
 @Injectable()
 export class LlmService {
   async generate(input: GenerateInput): Promise<string> {
+    const signal = turnSignal();
+    signal?.throwIfAborted();
     const request = createGeminiRequest(input);
     try {
       const { response, model } = await withGeminiRetry(
         request.model,
         process.env.GEMINI_FALLBACK_MODEL?.trim(),
-        (target) => request.send(target, false),
+        (target) => request.send(target, false, signal),
+        signal,
       );
       const json: unknown = await response.json();
       return parseGeminiReply(json, model, request.maxOutputTokens);
@@ -36,9 +40,10 @@ export class LlmService {
   async generateStream(
     input: GenerateInput,
     onChunk: (chunk: string) => void,
-    signal?: AbortSignal,
+    signal: AbortSignal | undefined = turnSignal(),
   ): Promise<string> {
     const request = createGeminiRequest(input);
+    if (signal?.aborted) return '';
     let response: Response;
     try {
       response = await request.send(request.model, true, signal);

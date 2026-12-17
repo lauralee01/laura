@@ -1,3 +1,4 @@
+import { turnSignal } from '../common/chat-turn';
 import { Injectable } from '@nestjs/common';
 import { GoogleOAuthService } from '../integrations/google/google-oauth.service';
 import {
@@ -81,6 +82,9 @@ export class ToolRoutingService {
      * (toolReply would otherwise stay typed as never after null checks).
      */
     const replyBox: { value: ToolReplyPayload | null } = { value: null };
+    // Recheck after each await, without discarding a completed action.
+    const signal = turnSignal();
+    const canDispatch = () => replyBox.value === null && !signal?.aborted;
     let alreadyStreamed = false;
     const isEmailSendPending = Boolean(toolPending.email_send);
     const isEmailDraftPending = Boolean(toolPending.email_draft);
@@ -111,14 +115,14 @@ export class ToolRoutingService {
       envelope?.intent === 'morning_briefing' ||
       envelope?.intent === 'evening_wind_down';
 
-    if (needsGoogleStatus && userId && replyBox.value === null) {
+    if (needsGoogleStatus && userId && canDispatch()) {
       resolvedGoogleConnected =
         googleConnected !== undefined
           ? googleConnected
           : await this.googleOAuthService.isConnected(userId);
     }
 
-    if (isGoogleIntent && userId && replyBox.value === null) {
+    if (isGoogleIntent && userId && canDispatch()) {
       if (!resolvedGoogleConnected) {
         const isEmailIntent =
           envelope?.intent === 'email_draft' ||
@@ -150,7 +154,7 @@ export class ToolRoutingService {
       }
     }
 
-    if (isEmailSendPending && replyBox.value === null) {
+    if (isEmailSendPending && canDispatch()) {
       if (envelope) {
         const routed = await this.toolOrchestrator.tryLlmRoutedEmail(
           userId,
@@ -162,7 +166,7 @@ export class ToolRoutingService {
           take(routed);
         }
       }
-      if (replyBox.value === null) {
+      if (canDispatch()) {
         const pendingSend =
           await this.toolOrchestrator.handlePendingEmailSendTurn(
             userId,
@@ -179,7 +183,7 @@ export class ToolRoutingService {
      * Resume email_draft without requiring the classifier to emit email_draft
      * again (e.g. user just replies with "jane@x.com").
      */
-    if (isEmailDraftPending && replyBox.value === null && !isEmailSendPending) {
+    if (isEmailDraftPending && canDispatch() && !isEmailSendPending) {
       take(
         await this.toolOrchestrator.handleEmailDraftIntent(
           userId,
@@ -190,7 +194,7 @@ export class ToolRoutingService {
       );
     }
 
-    if (hasCalendarPending(toolPending) && replyBox.value === null) {
+    if (hasCalendarPending(toolPending) && canDispatch()) {
       const pending = await this.toolOrchestrator.tryHandle(
         userId,
         message,
@@ -201,7 +205,7 @@ export class ToolRoutingService {
       }
     }
 
-    if (replyBox.value === null && !isGatedToolBlocked) {
+    if (canDispatch() && !isGatedToolBlocked) {
       switch (envelope?.intent) {
         case 'current_datetime': {
           const timeZone = resolveUserTimeZone(userTz);
@@ -339,13 +343,13 @@ export class ToolRoutingService {
      * Canned rephrase only for destructive tools with known-low confidence.
      * `clarify` falls through to the chat LLM so Laura can ask one precise question.
      */
-    if (replyBox.value === null && isGatedToolBlocked) {
+    if (canDispatch() && isGatedToolBlocked) {
       take(
         'I did not fully catch that. Could you rephrase what you want me to do? ',
       );
     }
 
-    if (replyBox.value === null && !isChatLikeIntent) {
+    if (canDispatch() && !isChatLikeIntent) {
       const fallback = await this.toolOrchestrator.tryHandle(
         userId,
         message,

@@ -222,7 +222,7 @@ export class ChatController {
     }
 
     res.setHeader('Content-Type', 'text/event-stream');
-    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
@@ -243,9 +243,12 @@ export class ChatController {
         abortController.abort();
       }
     };
-    req.on('close', onClientClose);
+    // The POST body has already been consumed. Its close event does not
+    // describe the lifetime of the outgoing SSE response.
+    res.once('close', onClientClose);
 
     try {
+      if (res.destroyed) return;
       const result = await this.chatService.replyTo(
         userId,
         message,
@@ -300,7 +303,7 @@ export class ChatController {
       );
       res.end();
     } finally {
-      req.off('close', onClientClose);
+      res.off('close', onClientClose);
     }
   }
 

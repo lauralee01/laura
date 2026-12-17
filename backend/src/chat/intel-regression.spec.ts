@@ -245,6 +245,56 @@ describe('chat pipeline intelligence regressions', () => {
     expect(result.reply).toMatch(/Google Calendar/);
   });
 
+  it('does not dispatch an action when stopped during classification', async () => {
+    const abort = new AbortController();
+    classify.mockImplementation(async () => {
+      abort.abort();
+      return envelope('calendar_create');
+    });
+    const result = await chat.replyTo(
+      'u',
+      'Schedule lunch',
+      [],
+      undefined,
+      jest.fn(),
+      abort.signal,
+    );
+    expect(result.reply).toBe('');
+    expect(handleCalendarCreateIntent).not.toHaveBeenCalled();
+    expect(module.get(ChatHistoryService).appendMessage).toHaveBeenCalledTimes(
+      1,
+    );
+    expect(writeExtracted).not.toHaveBeenCalled();
+  });
+
+  it('keeps a completed action when stopped after dispatch', async () => {
+    const abort = new AbortController();
+    classify.mockResolvedValue(envelope('calendar_create'));
+    handleCalendarCreateIntent.mockImplementation(async () => {
+      abort.abort();
+      return {
+        kind: 'reply',
+        text: 'Scheduled',
+        receipt: { kind: 'calendar_created', title: 'Scheduled' },
+      };
+    });
+    const chunk = jest.fn();
+    const result = await chat.replyTo(
+      'u',
+      'Schedule lunch',
+      [],
+      undefined,
+      chunk,
+      abort.signal,
+    );
+    expect(result.receipt?.kind).toBe('calendar_created');
+    expect(chunk).not.toHaveBeenCalled();
+    expect(
+      module.get(ChatHistoryService).appendMessage,
+    ).toHaveBeenLastCalledWith('conv-1', 'assistant', 'Scheduled');
+    expect(writeExtracted).not.toHaveBeenCalled();
+  });
+
   it('persists only the visible part of a stopped reply', async () => {
     classify.mockResolvedValue(envelope('general_chat'));
     const abort = new AbortController();

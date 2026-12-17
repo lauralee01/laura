@@ -1,3 +1,4 @@
+import { chatTurn } from '../../../common/chat-turn';
 import type { EmailService } from '../../../integrations/email/email.service';
 import {
   toolConfirm,
@@ -11,7 +12,6 @@ import type {
 import type { UserPreferencesService } from '../../user-preferences.service';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
-import { emailTurn } from '../../email-thread';
 import { publishDraft } from './email-draft-create';
 
 const stale =
@@ -103,7 +103,7 @@ export async function sendPendingEmailDraftNow(
   try {
     if (
       !pendingSend.approvalId ||
-      emailTurn.getStore()?.approvalId !== pendingSend.approvalId ||
+      chatTurn.getStore()?.approvalId !== pendingSend.approvalId ||
       !(await deps.userPreferences.claimEmailDraft(
         userId,
         pendingSend.payload.draftId,

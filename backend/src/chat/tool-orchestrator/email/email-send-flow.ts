@@ -1,4 +1,4 @@
-import { emailTurn } from '../../email-thread';
+import { chatTurn } from '../../../common/chat-turn';
 import {
   EMAIL_SEND_CONFIRM_PROMPT,
   toolConfirm,
@@ -55,7 +55,7 @@ export async function handlePendingEmailSendTurn(
       message.trim().toLowerCase(),
     ) &&
     pendingSend.approvalId &&
-    emailTurn.getStore()?.approvalId === pendingSend.approvalId
+    chatTurn.getStore()?.approvalId === pendingSend.approvalId
   ) {
     return sendPendingEmailDraftNow(deps, userId, pendingSend);
   }

@@ -1,3 +1,4 @@
+import { turnSignal } from '../common/chat-turn';
 import { Injectable, OnModuleDestroy } from '@nestjs/common';
 import { Pool } from 'pg';
 import {
@@ -100,6 +101,7 @@ export class WritingDeskService implements OnModuleDestroy {
 
     const tone = normalizeTone(input.tone);
 
+    turnSignal()?.throwIfAborted();
     const res = await this.pool.query<DraftRow>(
       `
       INSERT INTO writing_drafts (user_id, title, body, tone)
@@ -146,6 +148,7 @@ export class WritingDeskService implements OnModuleDestroy {
           })
         : existing.versions;
 
+    turnSignal()?.throwIfAborted();
     const res = await this.pool.query<DraftRow>(
       `
       UPDATE writing_drafts
@@ -177,6 +180,7 @@ export class WritingDeskService implements OnModuleDestroy {
       return false;
     }
 
+    turnSignal()?.throwIfAborted();
     const res = await this.pool.query(
       `
       DELETE FROM writing_drafts

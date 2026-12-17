@@ -1,3 +1,4 @@
+import { turnSignal } from '../../common/chat-turn';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { google } from 'googleapis';
 import type { calendar_v3 } from 'googleapis';
@@ -88,6 +89,7 @@ export class CalendarService {
     }
 
     try {
+      turnSignal()?.throwIfAborted();
       const { data } = await calendar.events.insert({
         calendarId: 'primary',
         requestBody,
@@ -250,6 +252,7 @@ export class CalendarService {
     }
 
     try {
+      turnSignal()?.throwIfAborted();
       const { data } = await calendar.events.patch({
         calendarId,
         eventId,
@@ -294,6 +297,7 @@ export class CalendarService {
     const calendar = google.calendar({ version: 'v3', auth });
 
     try {
+      turnSignal()?.throwIfAborted();
       await calendar.events.delete({ calendarId: calId, eventId: evId });
     } catch (err: unknown) {
       const detail = err instanceof Error ? err.message : 'Calendar API error';

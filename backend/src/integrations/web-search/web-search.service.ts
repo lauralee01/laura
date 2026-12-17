@@ -1,3 +1,4 @@
+import { turnSignal } from '../../common/chat-turn';
 import { Injectable } from '@nestjs/common';
 
 export type WebSearchResult = {
@@ -45,6 +46,8 @@ export class WebSearchService {
       throw new Error('Search query is required');
     }
 
+    const signal = turnSignal();
+    signal?.throwIfAborted();
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12_000);
 
@@ -53,7 +56,9 @@ export class WebSearchService {
     try {
       res = await fetch('https://api.tavily.com/search', {
         method: 'POST',
-        signal: controller.signal,
+        signal: signal
+          ? AbortSignal.any([signal, controller.signal])
+          : controller.signal,
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
@@ -67,6 +72,7 @@ export class WebSearchService {
         }),
       });
     } catch (error: unknown) {
+      signal?.throwIfAborted();
       if (error instanceof Error && error.name === 'AbortError') {
         throw new Error('Tavily search timed out');
       }

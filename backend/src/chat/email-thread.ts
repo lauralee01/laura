@@ -1,4 +1,4 @@
-import { AsyncLocalStorage } from 'node:async_hooks';
+import { chatTurn } from '../common/chat-turn';
 import type {
   LastEmailDraft,
   ToolPendingMap,
@@ -10,16 +10,10 @@ export type EmailThread = {
   lastEmailDraft?: LastEmailDraft | null;
 };
 
-// Nest services are singletons. Keep the verified thread local to this async turn.
-export const emailTurn = new AsyncLocalStorage<{
-  conversationId: string;
-  approvalId?: string;
-}>();
-
 // Overlay email state only. Legacy account-wide drafts have no proven owner
 // conversation, so never import them into a chat.
 export function threadView(doc: UserPendingDocument): UserPendingDocument {
-  const id = emailTurn.getStore()?.conversationId;
+  const id = chatTurn.getStore()?.conversationId;
   if (!id) return doc;
   const thread = doc.emailThreads?.[id];
   const tools = { ...doc.tools };
@@ -33,7 +27,7 @@ export function threadView(doc: UserPendingDocument): UserPendingDocument {
 }
 
 export function storeThread(view: UserPendingDocument): void {
-  const id = emailTurn.getStore()?.conversationId;
+  const id = chatTurn.getStore()?.conversationId;
   if (!id) return;
   const tools = view.tools ?? {};
   const threads = (view.emailThreads ??= {});

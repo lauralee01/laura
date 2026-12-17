@@ -1,9 +1,10 @@
+import { chatTurn } from '../common/chat-turn';
 import {
   BadRequestException,
   Injectable,
   OnModuleDestroy,
 } from '@nestjs/common';
-import { emailTurn, threadView, storeThread } from './email-thread';
+import { threadView, storeThread } from './email-thread';
 import { Pool } from 'pg';
 import { IANAZone } from 'luxon';
 import {
@@ -414,7 +415,9 @@ export class UserPreferencesService implements OnModuleDestroy {
     let claimed = false;
     await this.updatePendingDocument(userId, (doc) => {
       const pending = doc.tools?.email_send;
-      const expected = emailTurn.getStore()?.approvalId;
+      const turn = chatTurn.getStore();
+      if (turn?.signal?.aborted) return;
+      const expected = turn?.approvalId;
       if (expected && expected !== approvalId) return;
       if (pending) {
         if (

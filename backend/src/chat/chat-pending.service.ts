@@ -1,3 +1,4 @@
+import { turnSignal } from '../common/chat-turn';
 import { Injectable } from '@nestjs/common';
 import type { ChatContext } from './chat-context.service';
 import type { IntentEnvelope } from './intent';
@@ -57,6 +58,7 @@ export class ChatPendingService {
 
       onStatus?.('Searching the web…');
 
+      if (turnSignal()?.aborted) return null;
       const searchResult = await this.toolOrchestrator.handleWebSearchIntent(
         userId,
         pendingAction.message,
@@ -116,6 +118,7 @@ export class ChatPendingService {
 
       onStatus?.('Saving to your writing desk…');
 
+      if (turnSignal()?.aborted) return null;
       const saveReply = coerceToolReply(
         await this.toolOrchestrator.handleWritingDeskSaveIntent(
           userId,

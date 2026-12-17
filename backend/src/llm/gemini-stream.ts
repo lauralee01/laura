@@ -19,6 +19,11 @@ export async function readGeminiStream(
   let fullReply = '';
   let completed = false;
   const reader = body.getReader();
+  // Interrupt an idle reader even when no further token arrives.
+  const cancel = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal?.addEventListener('abort', cancel, { once: true });
   try {
     const decoder = new TextDecoder('utf-8');
 
@@ -102,6 +107,7 @@ export async function readGeminiStream(
     if (error instanceof GeminiStreamInterrupted) throw error;
     throw new GeminiStreamInterrupted();
   } finally {
+    signal?.removeEventListener('abort', cancel);
     reader.releaseLock();
   }
 }

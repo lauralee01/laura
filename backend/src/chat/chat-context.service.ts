@@ -1,3 +1,4 @@
+import { turnSignal } from '../common/chat-turn';
 import { Injectable } from '@nestjs/common';
 import type { LlmChatTurn } from '../llm/llm.service';
 import { MemoryService } from '../memory/memory.service';
@@ -107,7 +108,8 @@ export class ChatContextService {
      */
     let memories: Awaited<ReturnType<MemoryService['searchMemories']>> = [];
     let memoryMs = 0;
-    const memorySkipped = !(userId && envelopeNeedsMemory(envelope));
+    const memorySkipped =
+      !!turnSignal()?.aborted || !(userId && envelopeNeedsMemory(envelope));
     if (!memorySkipped) {
       const memoryStart = performance.now();
       memories = await this.memoryService.searchMemories({
@@ -179,10 +181,11 @@ export class ChatContextService {
       .then(
         (result) => ({ ok: true as const, result }),
         (err: unknown) => {
-          console.warn(
-            '[intent-classify] failed:',
-            err instanceof Error ? err.message : String(err),
-          );
+          if (!turnSignal()?.aborted)
+            console.warn(
+              '[intent-classify] failed:',
+              err instanceof Error ? err.message : String(err),
+            );
           return { ok: false as const, result: undefined };
         },
       );

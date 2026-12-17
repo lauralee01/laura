@@ -1,3 +1,4 @@
+import { turnSignal } from '../../common/chat-turn';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { google } from 'googleapis';
 import { LlmService } from '../../llm/llm.service';
@@ -80,6 +81,7 @@ export class EmailService {
     });
 
     try {
+      turnSignal()?.throwIfAborted();
       const { data } = await gmail.users.drafts.create({
         userId: 'me',
         requestBody: {
@@ -121,6 +123,7 @@ export class EmailService {
     const gmail = google.gmail({ version: 'v1', auth });
 
     try {
+      turnSignal()?.throwIfAborted();
       const { data } = await gmail.users.drafts.send({
         userId: 'me',
         requestBody: { id },
@@ -155,6 +158,7 @@ export class EmailService {
     const gmail = google.gmail({ version: 'v1', auth });
 
     try {
+      turnSignal()?.throwIfAborted();
       await gmail.users.drafts.delete({
         userId: 'me',
         id,
@@ -211,6 +215,7 @@ export class EmailService {
     });
 
     try {
+      turnSignal()?.throwIfAborted();
       await gmail.users.drafts.update({
         userId: 'me',
         id: draftId,
