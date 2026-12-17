@@ -112,7 +112,7 @@ export class ChatHistoryService implements OnModuleDestroy {
             SELECT LEFT(m.content, 72)
             FROM messages m
             WHERE m.conversation_id = c.id AND m.role = 'user'
-            ORDER BY m.created_at ASC
+            ORDER BY m.created_at ASC, m.id ASC
             LIMIT 1
           ),
           'New chat'
@@ -222,22 +222,23 @@ export class ChatHistoryService implements OnModuleDestroy {
       return;
     }
 
-    await this.pool.query(
+    // Serialize appends on the conversation row. Both changes commit together.
+    const result = await this.pool.query(
       `
-      INSERT INTO messages (conversation_id, role, content)
-      VALUES ($1, $2, $3);
+      WITH touched AS (
+        UPDATE conversations
+        SET updated_at = GREATEST(updated_at, clock_timestamp())
+        WHERE id = $1
+        RETURNING id
+      )
+      INSERT INTO messages (conversation_id, role, content, created_at)
+      SELECT id, $2, $3, clock_timestamp() FROM touched;
       `,
       [cid, role, trimmed],
     );
-
-    await this.pool.query(
-      `
-      UPDATE conversations
-      SET updated_at = now()
-      WHERE id = $1;
-      `,
-      [cid],
-    );
+    if (result.rowCount !== 1) {
+      throw new NotFoundException('Conversation not found');
+    }
   }
 
   async listMessages(

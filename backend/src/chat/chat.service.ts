@@ -21,6 +21,7 @@ import { logChatPerf } from './chat-perf';
 import { labelForToolTurn } from './tool-status';
 
 type ChatReply = {
+  historyWarning?: string;
   reply: string;
   conversationId?: string;
   /** Completed tool action for the chat UI receipt strip. */
@@ -60,7 +61,7 @@ export class ChatService {
       conversationId,
     );
     if (!id) throw new Error('Conversation unavailable');
-    return emailTurn.run({ conversationId: id, approvalId }, () =>
+    const result = await emailTurn.run({ conversationId: id, approvalId }, () =>
       this.replyInThread(
         userId,
         message,
@@ -72,6 +73,26 @@ export class ChatService {
         onStatus,
       ),
     );
+
+    // All replies, including resumed tools, share one completion boundary.
+    if (result.reply.trim()) {
+      try {
+        await this.chatHistoryService.appendMessage(
+          id,
+          'assistant',
+          result.reply,
+        );
+      } catch (error) {
+        // The tool may already have succeeded. Preserve its receipt and never replay it.
+        console.error('[chat] Assistant reply save failed', error);
+        return {
+          ...result,
+          historyWarning:
+            'This reply may be missing from chat history. Copy it before refreshing and check any completed actions before retrying.',
+        };
+      }
+    }
+    return result;
   }
 
   private async replyInThread(
@@ -120,11 +141,6 @@ export class ChatService {
       const reply =
         'That email approval is no longer current. Check the latest draft in Gmail before trying again.';
       trackedOnChunk?.(reply);
-      await this.chatHistoryService.appendMessage(
-        conversationId,
-        'assistant',
-        reply,
-      );
       return { reply, conversationId };
     }
     const {
@@ -142,13 +158,6 @@ export class ChatService {
       reportStatus,
     );
     if (resumed) {
-      // Resumed actions must finish saving before returning to the client.
-      if (dbConversationId)
-        await this.chatHistoryService.appendMessage(
-          dbConversationId,
-          'assistant',
-          resumed.text,
-        );
       if (!resumed.alreadyStreamed) trackedOnChunk?.(resumed.text);
       return {
         reply: resumed.text,
@@ -238,7 +247,7 @@ export class ChatService {
     }
 
     if (toolResult || reply.trim()) {
-      this.persistReply(context, reply);
+      this.extractMemories(context);
     }
 
     return {
@@ -326,20 +335,8 @@ export class ChatService {
     return { toolResult, routeMs, effectiveLocation };
   }
 
-  private persistReply(context: ChatContext, reply: string): void {
-    const {
-      userId,
-      message,
-      envelope,
-      conversationId: dbConversationId,
-    } = context;
-    if (dbConversationId) {
-      void this.chatHistoryService
-        .appendMessage(dbConversationId, 'assistant', reply)
-        .catch((e) =>
-          console.error('[chat.service] Failed to persist assistant reply:', e),
-        );
-    }
+  private extractMemories(context: ChatContext): void {
+    const { userId, message, envelope } = context;
     if (!shouldSkipMemoryExtract(envelope?.intent, message)) {
       void this.memoryPersistenceService
         .writeExtractedMemoriesIfAny(userId, message)

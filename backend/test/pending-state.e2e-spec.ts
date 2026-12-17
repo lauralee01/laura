@@ -25,7 +25,12 @@ databaseSuite('PostgreSQL pending state', () => {
       user_id text PRIMARY KEY, pending_action jsonb, updated_at timestamptz
     )`);
     await db.query(`CREATE TABLE ${schema}.conversations (
-      id uuid PRIMARY KEY, user_id text, updated_at timestamptz DEFAULT now()
+      id uuid PRIMARY KEY, user_id text, title text, updated_at timestamptz DEFAULT now()
+    )`);
+    await db.query(`CREATE TABLE ${schema}.messages (
+      id bigserial PRIMARY KEY, conversation_id uuid REFERENCES ${schema}.conversations(id) ON DELETE CASCADE,
+      role text NOT NULL CHECK (role IN ('user','assistant')), content text NOT NULL,
+      created_at timestamptz NOT NULL DEFAULT now()
     )`);
     const url = new URL(connectionString!);
     url.searchParams.set('options', '-c search_path=' + schema);
@@ -46,6 +51,46 @@ databaseSuite('PostgreSQL pending state', () => {
     await prefs?.onModuleDestroy();
     await db.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     await db.end();
+  });
+
+  it('reads committed turns immediately in order and updates the sidebar', async () => {
+    const user = randomUUID();
+    const id = (await history.createEmptyConversation(user))!;
+    await history.createEmptyConversation(user);
+    await history.appendMessage(id, 'user', 'First question');
+    await history.appendMessage(id, 'assistant', 'First answer');
+    await history.appendMessage(id, 'user', 'Second question');
+    await history.appendMessage(id, 'assistant', 'Second answer');
+    expect(await history.listTurnsForLlm(id)).toEqual([
+      { role: 'user', content: 'First question' },
+      { role: 'assistant', content: 'First answer' },
+      { role: 'user', content: 'Second question' },
+      { role: 'assistant', content: 'Second answer' },
+    ]);
+    expect((await history.listConversations(user))[0]).toMatchObject({
+      id,
+      preview: 'First question',
+    });
+  });
+
+  it('rolls back the sidebar update when a message insert fails', async () => {
+    const user = randomUUID();
+    const id = (await history.createEmptyConversation(user))!;
+    await db.query(
+      `UPDATE ${schema}.conversations SET updated_at='2000-01-01T00:00:00Z' WHERE id=$1`,
+      [id],
+    );
+    await expect(
+      history.appendMessage(id, 'invalid' as 'user', 'fail'),
+    ).rejects.toMatchObject({ code: '23514' });
+    expect((await history.listConversations(user))[0].updatedAt).toBe(
+      '2000-01-01T00:00:00.000Z',
+    );
+    expect(await history.listMessages(id, 10)).toEqual([]);
+    await history.deleteConversation(user, id);
+    await expect(
+      history.appendMessage(id, 'assistant', 'late'),
+    ).rejects.toThrow('Conversation not found');
   });
 
   const base = {

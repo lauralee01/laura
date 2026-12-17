@@ -32,6 +32,7 @@ type ChatRequest = {
 };
 
 type ChatResponse = {
+  historyWarning?: string;
   reply: string;
   conversationId?: string;
   receipt?: {
@@ -282,6 +283,7 @@ export class ChatController {
       res.write(
         `data: ${JSON.stringify({
           done: true,
+          historyWarning: result.historyWarning,
           conversationId: result.conversationId,
         })}\n\n`,
       );

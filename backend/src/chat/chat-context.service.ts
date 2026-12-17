@@ -79,22 +79,27 @@ export class ChatContextService {
 
     const priorTurns: LlmChatTurn[] | undefined = history ?? priorTurnsFromDb;
 
-    // Append user message in background so intent classification is not blocked by SQL insert
-    if (dbConversationId) {
-      void this.chatHistoryService
-        .appendMessage(dbConversationId, 'user', message)
-        .catch((e) =>
-          console.error('[chat.service] Failed to persist user message:', e),
-        );
-    }
-
     const pendingHint = buildPendingHintFromSnapshot({
       tools: toolPending,
       webSearch: pendingAction,
       writingDesk: writingDeskPending,
     });
+    // Overlap classification with the insert, but never dispatch tools before commit.
+    const [classification] = await Promise.all([
+      this.classify(userId, message, pendingHint, userTz, priorTurns),
+      dbConversationId
+        ? this.chatHistoryService
+            .appendMessage(dbConversationId, 'user', message)
+            .catch((error: unknown) => {
+              console.error('[chat] User message save failed', error);
+              throw new Error(
+                'Could not confirm your message was saved. No action was taken. Refresh before retrying.',
+              );
+            })
+        : undefined,
+    ]);
     const { envelope, routingClassifyFailed, googleConnected, intentMs } =
-      await this.classify(userId, message, pendingHint, userTz, priorTurns);
+      classification;
 
     /*
      * Memory retrieve is opt-in via Stage-1 slots.needsMemory. Running after

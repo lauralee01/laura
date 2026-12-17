@@ -181,6 +181,70 @@ describe('chat pipeline intelligence regressions', () => {
     chat = module.get(ChatService);
   });
 
+  it('waits for the user insert before routing and the reply insert before completion', async () => {
+    classify.mockResolvedValue(envelope('calendar_create'));
+    const append = jest.mocked(module.get(ChatHistoryService).appendMessage);
+    let saveUser!: () => void;
+    let saveReply!: () => void;
+    append
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          saveUser = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          saveReply = resolve;
+        }),
+      );
+    const finished = jest.fn();
+    const turn = chat
+      .replyTo('u', 'Schedule lunch', [], 'conv-1', jest.fn())
+      .then(finished);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(classify).toHaveBeenCalled();
+    expect(append).toHaveBeenCalledWith('conv-1', 'user', 'Schedule lunch');
+    expect(handleCalendarCreateIntent).not.toHaveBeenCalled();
+    saveUser();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(handleCalendarCreateIntent).toHaveBeenCalledTimes(1);
+    expect(append).toHaveBeenLastCalledWith(
+      'conv-1',
+      'assistant',
+      expect.any(String),
+    );
+    expect(finished).not.toHaveBeenCalled();
+    saveReply();
+    await turn;
+    expect(finished).toHaveBeenCalledTimes(1);
+    expect(append).toHaveBeenCalledTimes(2);
+  });
+
+  it('never executes an action if the user insert fails', async () => {
+    classify.mockResolvedValue(envelope('calendar_create'));
+    jest
+      .mocked(module.get(ChatHistoryService).appendMessage)
+      .mockRejectedValueOnce(new Error('database offline'));
+    await expect(chat.replyTo('u', 'Schedule lunch', [])).rejects.toThrow(
+      'No action was taken',
+    );
+    expect(handleCalendarCreateIntent).not.toHaveBeenCalled();
+    expect(llmGenerate).not.toHaveBeenCalled();
+  });
+
+  it('keeps a completed action receipt if the assistant insert fails', async () => {
+    classify.mockResolvedValue(envelope('calendar_create'));
+    jest
+      .mocked(module.get(ChatHistoryService).appendMessage)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error('database offline'));
+    const result = await chat.replyTo('u', 'Schedule lunch', []);
+    expect(handleCalendarCreateIntent).toHaveBeenCalledTimes(1);
+    expect(result.receipt?.kind).toBe('calendar_created');
+    expect(result.historyWarning).toMatch(/chat history/);
+    expect(result.reply).toMatch(/Google Calendar/);
+  });
+
   it('persists only the visible part of a stopped reply', async () => {
     classify.mockResolvedValue(envelope('general_chat'));
     const abort = new AbortController();
