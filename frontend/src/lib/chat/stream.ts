@@ -2,7 +2,11 @@ import { authedFetch } from '../api-client';
 import { getApiBaseUrl } from '../api-base';
 
 import type { ChatMessageInput } from './messages';
-import { readChatStream, type ChatStreamResult } from './stream-parser';
+import {
+  ChatStreamInterrupted,
+  readChatStream,
+  type ChatStreamResult,
+} from './stream-parser';
 
 export async function sendChatMessageStream(
   input: ChatMessageInput,
@@ -21,6 +25,10 @@ export async function sendChatMessageStream(
       message: input.message,
       history: input.history,
     }),
+  }).catch((error: unknown) => {
+    if (signal?.aborted) throw error;
+    // A lost response cannot tell us whether the request reached the server.
+    throw new ChatStreamInterrupted();
   });
 
   if (!res.ok) {
@@ -31,7 +39,7 @@ export async function sendChatMessageStream(
   }
 
   if (!res.body) {
-    throw new Error('Chat response stream missing body.');
+    throw new ChatStreamInterrupted();
   }
 
   return readChatStream(res.body, onChunk, signal, onStatus);

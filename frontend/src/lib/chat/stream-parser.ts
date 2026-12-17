@@ -8,6 +8,15 @@ export type ChatStreamResult = {
   confirmPrompt?: ConfirmPrompt;
 };
 
+export class ChatStreamInterrupted extends Error {
+  constructor(
+    message = 'Reply interrupted. Check the conversation and any requested actions before resending.',
+    readonly receipt?: ActionReceipt,
+  ) {
+    super(message);
+  }
+}
+
 function parseStatusLabel(value: unknown): string | undefined {
   if (typeof value !== 'object' || value === null) {
     return undefined;
@@ -28,6 +37,8 @@ export async function readChatStream(
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  let completed = false;
+  let serverError = false;
   const result: ChatStreamResult = {
     conversationId: undefined,
     receipt: undefined,
@@ -43,6 +54,7 @@ export async function readChatStream(
     let parsed: {
       chunk?: string;
       done?: boolean;
+      interrupted?: boolean;
       started?: boolean;
       conversationId?: string;
       historyWarning?: unknown;
@@ -55,10 +67,16 @@ export async function readChatStream(
     try {
       parsed = JSON.parse(jsonStr) as typeof parsed;
     } catch {
-      throw new Error('Chat stream returned a malformed event.');
+      throw new ChatStreamInterrupted(
+        'Chat stream returned a malformed event.',
+        result.receipt,
+      );
     }
 
     if (parsed.error) {
+      if (parsed.interrupted || result.receipt)
+        throw new ChatStreamInterrupted(parsed.error, result.receipt);
+      serverError = true;
       throw new Error(parsed.error);
     }
 
@@ -71,6 +89,9 @@ export async function readChatStream(
       onStatus?.(statusLabel);
     }
 
+    if (parsed.chunk !== undefined && typeof parsed.chunk !== 'string') {
+      throw new ChatStreamInterrupted(undefined, result.receipt);
+    }
     if (parsed.chunk) {
       onChunk(parsed.chunk);
     }
@@ -79,10 +100,11 @@ export async function readChatStream(
     if (receipt) result.receipt = receipt;
     const prompt = parseConfirmPrompt(parsed.confirmPrompt);
     if (prompt) result.confirmPrompt = prompt;
-    if (parsed.done && typeof parsed.historyWarning === 'string') {
+    completed = parsed.done === true;
+    if (completed && typeof parsed.historyWarning === 'string') {
       result.historyWarning = parsed.historyWarning;
     }
-    if (parsed.done && parsed.conversationId) {
+    if (completed && typeof parsed.conversationId === 'string') {
       result.conversationId = parsed.conversationId;
     }
   }
@@ -98,13 +120,29 @@ export async function readChatStream(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? '';
-      for (const line of lines) consumeLine(line);
+      for (const line of lines) {
+        consumeLine(line);
+        if (completed) {
+          // A terminal event is authoritative even if the connection stays open.
+          void reader.cancel().catch(() => undefined);
+          return result;
+        }
+      }
     }
+    if (signal?.aborted)
+      throw new DOMException('The operation was aborted.', 'AbortError');
     consumeLine(buffer + decoder.decode());
+    if (!completed) throw new ChatStreamInterrupted(undefined, result.receipt);
     return result;
   } catch (error) {
     await reader.cancel().catch(() => undefined);
-    throw error;
+    if (
+      signal?.aborted ||
+      serverError ||
+      error instanceof ChatStreamInterrupted
+    )
+      throw error;
+    throw new ChatStreamInterrupted(undefined, result.receipt);
   } finally {
     reader.releaseLock();
   }

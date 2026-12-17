@@ -51,14 +51,61 @@ test('decodes split events and metadata without a trailing newline', async () =>
   expect(body.locked).toBe(false);
 });
 
-test('preserves partial text without inventing a completion ID', async () => {
+test('preserves chunks but rejects EOF without a final event', async () => {
   const chunks: string[] = [];
-  const result = await readChatStream(
-    stream('data: {"chunk":"partial","conversationId":"abc"}'),
-    (text) => chunks.push(text),
-  );
+  await expect(
+    readChatStream(
+      stream('data: {"chunk":"partial","conversationId":"abc"}'),
+      (text) => chunks.push(text),
+    ),
+  ).rejects.toThrow('Reply interrupted');
   expect(chunks).toEqual(['partial']);
-  expect(result.conversationId).toBeUndefined();
+});
+
+test('requires a boolean completion signal, independent of the conversation ID', async () => {
+  for (const raw of ['', 'data: {"started":true}', 'data: {"done":"true"}']) {
+    await expect(readChatStream(stream(raw), () => {})).rejects.toThrow(
+      'Reply interrupted',
+    );
+  }
+  await expect(
+    readChatStream(stream('data: {"done":true}'), () => {}),
+  ).resolves.toBeDefined();
+});
+
+test('preserves a receipt after a network read failure', async () => {
+  let sent = false;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent) return controller.error(new TypeError('network error'));
+      sent = true;
+      controller.enqueue(
+        new TextEncoder().encode(
+          'data: {"receipt":{"kind":"email_sent","title":"Sent"}}\n',
+        ),
+      );
+    },
+  });
+  await expect(readChatStream(body, () => {})).rejects.toMatchObject({
+    receipt: { kind: 'email_sent', title: 'Sent' },
+  });
+  expect(body.locked).toBe(false);
+});
+
+test('stops at done without waiting for socket closure', async () => {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(
+        new TextEncoder().encode(
+          'data: {"done":true}\ndata: {"chunk":"extra"}\n',
+        ),
+      );
+    },
+  });
+  const received: string[] = [];
+  await readChatStream(body, (text) => received.push(text));
+  expect(received).toEqual([]);
+  expect(body.locked).toBe(false);
 });
 
 for (const [event, message] of [

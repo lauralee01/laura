@@ -9,7 +9,8 @@ import {
 } from 'react';
 import { sendChatMessageStream } from '@/lib/chat-api';
 import type { StoredChatMessage } from '@/lib/chat-types';
-import { isAbortError, shouldRefreshGoogleStatus } from './utils';
+import { ChatStreamInterrupted } from '@/lib/chat/stream-parser';
+import { shouldRefreshGoogleStatus } from './utils';
 
 type Options = {
   accountReady: boolean;
@@ -206,33 +207,46 @@ export function useChatStream({
       } catch (sendError: unknown) {
         if (
           generationId !== streamGenerationRef.current ||
-          isAbortError(sendError)
+          abortController.signal.aborted ||
+          conversationIdRef.current !== submitConversationId
         ) {
           return;
         }
 
-        const errorMessage =
+        const interruption =
+          sendError instanceof ChatStreamInterrupted ? sendError : null;
+        if (assistantStarted || interruption) {
+          // Keep the visible turn and any completed action. Never put an uncertain
+          // request back into the composer where Enter could replay it.
+          setMessages((prev) => {
+            const last = prev.at(-1);
+            if (!last) return prev;
+            return [
+              ...prev.slice(0, -1),
+              {
+                ...last,
+                interrupted: true,
+                ...(interruption?.receipt && last.role === 'assistant'
+                  ? { receipt: interruption.receipt }
+                  : {}),
+              },
+            ];
+          });
+          setError(
+            interruption?.message ??
+              'Reply interrupted. Copy any text you need and check chat history before retrying.',
+          );
+          void reloadSidebar();
+          return;
+        }
+
+        setError(
           sendError instanceof Error
             ? sendError.message
-            : 'Something went wrong.';
-
-        setError(errorMessage);
-        setStatusLabel(null);
-
-        /*
-         * Only roll back if we are still on the conversation that sent
-         * this message — otherwise a mid-stream switch would delete turns
-         * from the newly opened thread.
-         */
-        if (conversationIdRef.current === submitConversationId) {
-          setMessages((previousMessages) => {
-            if (assistantStarted) {
-              return previousMessages.slice(0, -2);
-            }
-            return previousMessages.slice(0, -1);
-          });
-          setInput(submittedText);
-        }
+            : 'Something went wrong.',
+        );
+        setMessages((prev) => prev.slice(0, -1));
+        setInput(submittedText);
       } finally {
         if (generationId === streamGenerationRef.current) {
           setLoading(false);
