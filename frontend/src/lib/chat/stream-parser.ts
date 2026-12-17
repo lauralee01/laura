@@ -2,6 +2,7 @@ import { parseActionReceipt, type ActionReceipt } from '../action-receipt';
 import { parseConfirmPrompt, type ConfirmPrompt } from '../confirm-prompt';
 
 export type ChatStreamResult = {
+  historyWarning?: string;
   conversationId?: string;
   receipt?: ActionReceipt;
   confirmPrompt?: ConfirmPrompt;
@@ -44,6 +45,7 @@ export async function readChatStream(
       done?: boolean;
       started?: boolean;
       conversationId?: string;
+      historyWarning?: unknown;
       error?: string;
       receipt?: unknown;
       confirmPrompt?: unknown;
@@ -77,6 +79,9 @@ export async function readChatStream(
     if (receipt) result.receipt = receipt;
     const prompt = parseConfirmPrompt(parsed.confirmPrompt);
     if (prompt) result.confirmPrompt = prompt;
+    if (parsed.done && typeof parsed.historyWarning === 'string') {
+      result.historyWarning = parsed.historyWarning;
+    }
     if (parsed.done && parsed.conversationId) {
       result.conversationId = parsed.conversationId;
     }

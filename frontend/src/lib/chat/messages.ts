@@ -69,7 +69,9 @@ export async function sendChatMessage(
       ? conversationIdRaw
       : undefined;
 
-  return { reply, conversationId };
+  const historyWarning = 'historyWarning' in data && typeof data.historyWarning === 'string'
+    ? data.historyWarning : undefined;
+  return { reply, conversationId, historyWarning };
 }
 
 export async function fetchChatHistory(

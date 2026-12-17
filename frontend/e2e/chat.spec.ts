@@ -66,6 +66,23 @@ test.describe('chat', () => {
     });
   });
 
+  test('a history warning keeps the reply and action receipt on screen', async ({ page }) => {
+    await signUpViaApi(page);
+    await fakeChatStream(page, [
+      { chunk: 'Lunch is scheduled.' },
+      { receipt: { kind: 'calendar_created', title: 'Event added to Calendar' } },
+      { done: true, conversationId: 'thread-1', historyWarning: 'Reply may be missing from history.' },
+    ]);
+    await page.goto('/');
+    const box = page.getByLabel('Message', { exact: true });
+    await box.fill('Schedule lunch');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.getByText('Reply may be missing from history.')).toBeVisible();
+    await expect(page.getByText('Lunch is scheduled.')).toBeVisible();
+    await expect(page.getByText('Event added to Calendar')).toBeVisible();
+    await expect(box).toHaveValue('');
+  });
+
   test('a failed reply shows an error the user can dismiss', async ({
     page,
   }) => {

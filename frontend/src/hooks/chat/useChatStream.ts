@@ -101,6 +101,7 @@ export function useChatStream({
 
       try {
         const {
+          historyWarning,
           conversationId: returnedConversationId,
           receipt,
           confirmPrompt,
@@ -168,6 +169,8 @@ export function useChatStream({
 
         setStreaming(false);
         setStatusLabel(null);
+
+        if (historyWarning) setError(historyWarning);
 
         if (receipt || confirmPrompt) {
           setMessages((prev) => {
