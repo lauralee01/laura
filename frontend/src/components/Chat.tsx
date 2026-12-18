@@ -15,6 +15,11 @@ import {
   MobileChatHeader,
 } from '@/components/chat-ui';
 
+/**
+ * 
+ * @returns {JSX.Element} The chat interface.
+ */
+
 
 export function Chat() {
   const {
