@@ -15,12 +15,7 @@ import {
   MobileChatHeader,
 } from '@/components/chat-ui';
 
-/**
- * This is the main component that renders the chat interface.
- * It renders the desktop sidebar, mobile drawer, message list, error banner,
- * google connect tip, and composer.
- * @returns {JSX.Element} The chat interface.
- */
+
 export function Chat() {
   const {
     accountReady,
