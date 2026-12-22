@@ -107,3 +107,28 @@ test.describe('signing in and out', () => {
     await expect(page).toHaveURL('/login');
   });
 });
+
+test('skipping prompts and switching email clears the pending signup', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.route('**/api/auth/me', (route) => route.fulfill({ status: 401 }));
+  await page.route('**/api/auth/check-email', (route) =>
+    route.fulfill({ json: { exists: false } }),
+  );
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Skip' }).click();
+  const email = page.getByLabel('Email', { exact: true });
+  await expect(email).toBeFocused();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await email.fill('new@example.test');
+  await email.press('Enter');
+
+  const password = page.getByLabel('Password', { exact: true });
+  await expect(password).toHaveAttribute('autocomplete', 'new-password');
+  await password.fill(PASSWORD);
+  await password.press('Enter');
+  await page.getByRole('button', { name: 'Use a different email' }).click();
+  await expect(email).toHaveValue('');
+  await email.fill('other@example.test');
+  await email.press('Enter');
+  await expect(password).toHaveValue('');
+});
