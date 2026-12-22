@@ -25,3 +25,20 @@ export async function authedFetch(
   }
   return res;
 }
+
+export async function readJson(res: Response, feature: string): Promise<unknown> {
+  const rawText = await res.text();
+  if (!res.ok) {
+    throw new Error(
+      `${feature} request failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
+    );
+  }
+  if (!rawText.trim()) {
+    return null;
+  }
+  try {
+    return JSON.parse(rawText) as unknown;
+  } catch {
+    throw new Error(`${feature} response was not valid JSON.`);
+  }
+}

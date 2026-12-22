@@ -1,26 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useAutoClearFlash } from '@/hooks/useAutoClearFlash';
 import {
   deleteMemory,
   listMemories,
   updateMemory,
   type MemoryItem,
 } from '@/lib/memory-api';
-
-/**
- * Use Memory Browser
- */
-
-function useAutoClearFlash(active: boolean, clear: () => void) {
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const id = window.setTimeout(clear, 4000);
-    return () => window.clearTimeout(id);
-  }, [active, clear]);
-}
 
 export function useMemoryBrowser(open: boolean, accountReady: boolean) {
   const [memories, setMemories] = useState<MemoryItem[]>([]);

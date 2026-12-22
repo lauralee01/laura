@@ -15,6 +15,8 @@ import {
   MobileChatHeader,
 } from '@/components/chat-ui';
 
+type Panel = 'memories' | 'writing' | 'settings';
+
 export function Chat() {
   const {
     accountReady,
@@ -45,9 +47,7 @@ export function Chat() {
     isGenerating,
   } = useChat();
 
-  const [memoriesOpen, setMemoriesOpen] = useState(false);
-  const [writingDeskOpen, setWritingDeskOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activePanel, setActivePanel] = useState<Panel | null>(null);
 
   /*
    * Keep composer + sidebar locked for the full stream lifecycle, not just
@@ -89,38 +89,12 @@ export function Chat() {
     [setInput],
   );
 
-  const onOpenMemories = useCallback(() => {
+  function openPanel(panel: Panel) {
     setSidebarOpen(false);
-    setSettingsOpen(false);
-    setWritingDeskOpen(false);
-    setMemoriesOpen(true);
-  }, [setSidebarOpen]);
+    setActivePanel(panel);
+  }
 
-  const onCloseMemories = useCallback(() => {
-    setMemoriesOpen(false);
-  }, []);
-
-  const onOpenWritingDesk = useCallback(() => {
-    setSidebarOpen(false);
-    setSettingsOpen(false);
-    setMemoriesOpen(false);
-    setWritingDeskOpen(true);
-  }, [setSidebarOpen]);
-
-  const onCloseWritingDesk = useCallback(() => {
-    setWritingDeskOpen(false);
-  }, []);
-
-  const onOpenSettings = useCallback(() => {
-    setSidebarOpen(false);
-    setMemoriesOpen(false);
-    setWritingDeskOpen(false);
-    setSettingsOpen(true);
-  }, [setSidebarOpen]);
-
-  const onCloseSettings = useCallback(() => {
-    setSettingsOpen(false);
-  }, []);
+  const closePanel = useCallback(() => setActivePanel(null), []);
 
   const sidebarProps = {
     conversations,
@@ -130,9 +104,9 @@ export function Chat() {
     onRename,
     onDelete,
     disabled: sidebarDisabled,
-    onOpenMemories,
-    onOpenWritingDesk,
-    onOpenSettings,
+    onOpenMemories: () => openPanel('memories'),
+    onOpenWritingDesk: () => openPanel('writing'),
+    onOpenSettings: () => openPanel('settings'),
   };
 
   /**
@@ -199,20 +173,20 @@ export function Chat() {
       </div>
 
       <MemoryBrowserPanel
-        open={memoriesOpen}
-        onClose={onCloseMemories}
+        open={activePanel === 'memories'}
+        onClose={closePanel}
         accountReady={accountReady}
       />
 
       <WritingDeskPanel
-        open={writingDeskOpen}
-        onClose={onCloseWritingDesk}
+        open={activePanel === 'writing'}
+        onClose={closePanel}
         accountReady={accountReady}
       />
 
       <SettingsPanel
-        open={settingsOpen}
-        onClose={onCloseSettings}
+        open={activePanel === 'settings'}
+        onClose={closePanel}
         accountReady={accountReady}
       />
     </div>

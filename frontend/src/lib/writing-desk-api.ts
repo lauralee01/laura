@@ -1,4 +1,4 @@
-import { authedFetch } from './api-client';
+import { authedFetch, readJson } from './api-client';
 import { getApiBaseUrl } from './api-base';
 
 export type WritingDraftSummary = {
@@ -24,23 +24,6 @@ export type WritingDraft = {
   createdAt: string;
   updatedAt: string;
 };
-
-async function readJson(res: Response): Promise<unknown> {
-  const rawText = await res.text();
-  if (!res.ok) {
-    throw new Error(
-      `Writing desk request failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
-    );
-  }
-  if (!rawText.trim()) {
-    return null;
-  }
-  try {
-    return JSON.parse(rawText) as unknown;
-  } catch {
-    throw new Error('Writing desk response was not valid JSON.');
-  }
-}
 
 function parseSummary(value: unknown): WritingDraftSummary | null {
   if (typeof value !== 'object' || value === null) {
@@ -126,7 +109,7 @@ function parseDraft(value: unknown): WritingDraft | null {
 export async function listWritingDrafts(): Promise<WritingDraftSummary[]> {
   const url = `${getApiBaseUrl()}/writing-desk`;
   const res = await authedFetch(url, { method: 'GET' });
-  const data = await readJson(res);
+  const data = await readJson(res, 'Writing desk');
   if (typeof data !== 'object' || data === null) {
     throw new Error('Writing desk list response was not an object.');
   }
@@ -145,7 +128,7 @@ export async function listWritingDrafts(): Promise<WritingDraftSummary[]> {
 export async function getWritingDraft(id: number): Promise<WritingDraft> {
   const url = `${getApiBaseUrl()}/writing-desk/${id}`;
   const res = await authedFetch(url, { method: 'GET' });
-  const data = await readJson(res);
+  const data = await readJson(res, 'Writing desk');
   if (typeof data !== 'object' || data === null) {
     throw new Error('Writing desk get response was not an object.');
   }
@@ -167,7 +150,7 @@ export async function createWritingDraft(input: {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  const data = await readJson(res);
+  const data = await readJson(res, 'Writing desk');
   if (typeof data !== 'object' || data === null) {
     throw new Error('Writing desk create response was not an object.');
   }
@@ -188,7 +171,7 @@ export async function updateWritingDraft(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
   });
-  const data = await readJson(res);
+  const data = await readJson(res, 'Writing desk');
   if (typeof data !== 'object' || data === null) {
     throw new Error('Writing desk update response was not an object.');
   }
@@ -202,5 +185,5 @@ export async function updateWritingDraft(
 export async function deleteWritingDraft(id: number): Promise<void> {
   const url = `${getApiBaseUrl()}/writing-desk/${id}`;
   const res = await authedFetch(url, { method: 'DELETE' });
-  await readJson(res);
+  await readJson(res, 'Writing desk');
 }

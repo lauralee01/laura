@@ -1,4 +1,4 @@
-import { authedFetch } from './api-client';
+import { authedFetch, readJson } from './api-client';
 import { getApiBaseUrl } from './api-base';
 
 export type MemoryItem = {
@@ -6,23 +6,6 @@ export type MemoryItem = {
   content: string;
   createdAt: string;
 };
-
-async function readJson(res: Response): Promise<unknown> {
-  const rawText = await res.text();
-  if (!res.ok) {
-    throw new Error(
-      `Memory request failed (${res.status}). ${rawText ? rawText.slice(0, 200) : ''}`,
-    );
-  }
-  if (!rawText.trim()) {
-    return null;
-  }
-  try {
-    return JSON.parse(rawText) as unknown;
-  } catch {
-    throw new Error('Memory response was not valid JSON.');
-  }
-}
 
 function parseMemoryItem(value: unknown): MemoryItem | null {
   if (typeof value !== 'object' || value === null) {
@@ -53,7 +36,7 @@ function parseMemoryItem(value: unknown): MemoryItem | null {
 export async function listMemories(): Promise<MemoryItem[]> {
   const url = `${getApiBaseUrl()}/memory`;
   const res = await authedFetch(url, { method: 'GET' });
-  const data = await readJson(res);
+  const data = await readJson(res, 'Memory');
 
   if (typeof data !== 'object' || data === null) {
     throw new Error('Memory list response was not an object.');
@@ -84,7 +67,7 @@ export async function updateMemory(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content }),
   });
-  const data = await readJson(res);
+  const data = await readJson(res, 'Memory');
   if (typeof data !== 'object' || data === null) {
     throw new Error('Memory update response was not an object.');
   }
@@ -98,5 +81,5 @@ export async function updateMemory(
 export async function deleteMemory(id: number): Promise<void> {
   const url = `${getApiBaseUrl()}/memory/${id}`;
   const res = await authedFetch(url, { method: 'DELETE' });
-  await readJson(res);
+  await readJson(res, 'Memory');
 }

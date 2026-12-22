@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { useAutoClearFlash } from '@/hooks/useAutoClearFlash';
 import {
   createWritingDraft,
   deleteWritingDraft,
@@ -10,16 +11,6 @@ import {
   type WritingDraft,
   type WritingDraftSummary,
 } from '@/lib/writing-desk-api';
-
-function useAutoClearFlash(active: boolean, clear: () => void) {
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const id = window.setTimeout(clear, 4000);
-    return () => window.clearTimeout(id);
-  }, [active, clear]);
-}
 
 export function useWritingDesk(open: boolean, accountReady: boolean) {
   const [drafts, setDrafts] = useState<WritingDraftSummary[]>([]);
