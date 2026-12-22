@@ -8,9 +8,6 @@ const wordmark = Outfit({
   display: 'swap',
 });
 
-/**
- * 
- */
 
 const sizeMap = {
   sm: 'text-base',
