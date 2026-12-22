@@ -14,11 +14,16 @@ type Props = {
 };
 
 export function WritingDeskPanel({ open, onClose, accountReady }: Props) {
-  const desk = useWritingDesk(open, accountReady);
+  if (!open || !accountReady) return null;
+  return <WritingDeskContent onClose={onClose} />;
+}
+
+function WritingDeskContent({ onClose }: Pick<Props, 'onClose'>) {
+  const desk = useWritingDesk();
   const {
     loading,
     error,
-    editing,
+    editor,
     deleting,
     deleteTarget,
     setDeleteTarget,
@@ -31,17 +36,13 @@ export function WritingDeskPanel({ open, onClose, accountReady }: Props) {
     confirmDelete,
   } = desk;
 
-  if (!open) {
-    return null;
-  }
-
   return (
     <SidePanel
       titleId="writing-desk-title"
       title="Writing desk"
       subtitle="Drafts you can reopen and polish"
       onClose={onClose}
-      loading={!editing && loading}
+      loading={!editor && loading}
       error={error}
       wide
       overlays={
@@ -70,8 +71,8 @@ export function WritingDeskPanel({ open, onClose, accountReady }: Props) {
         </>
       }
     >
-      {editing ? (
-        <DraftEditor {...desk} />
+      {editor ? (
+        <DraftEditor {...desk} editor={editor} />
       ) : (
         <DraftList
           drafts={desk.drafts}
