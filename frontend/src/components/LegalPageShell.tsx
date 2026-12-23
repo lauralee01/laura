@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { BrandLockup } from '@/components/BrandLockup';
+import { BrandLockup } from './BrandLockup';
 
 type Props = {
   title: string;

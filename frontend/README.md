@@ -1,5 +1,15 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Source layout
+
+- `src/app` contains Next.js routes, layouts, and global styles.
+- `src/features` groups components, hooks, types, and API calls by feature. The folders are `auth`, `chat`, `conversations`, `google`, `memory`, `settings`, and `writing-desk`.
+- `src/features/chat/Chat.tsx` brings the features together. Chat owns the transcript and streaming lifecycle. Conversations owns the sidebar list and conversation API.
+- `src/components` contains shared branding and page layouts. Reusable controls, panels, and icons live in `src/components/ui`.
+- `src/hooks` and `src/lib` contain shared hooks and HTTP utilities.
+
+Use relative imports within a feature and `@/` imports across features or for shared code.
+
 ## Getting Started
 
 First, run the development server:

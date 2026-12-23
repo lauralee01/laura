@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
-import { Chat } from '@/components/Chat';
-import { GoogleOAuthReturnToast } from '@/components/GoogleOAuthReturnToast';
+import { Chat } from '@/features/chat/Chat';
+import { GoogleOAuthReturnToast } from '@/features/google/GoogleOAuthReturnToast';
 
 export default function Home() {
   return (

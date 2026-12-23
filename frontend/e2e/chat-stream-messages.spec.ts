@@ -4,7 +4,7 @@ import {
   appendUserTurn,
   finishReply,
   markIncomplete,
-} from '../src/lib/chat/stream-messages';
+} from '../src/features/chat/lib/stream-messages';
 
 const receipt = { kind: 'email_sent', title: 'Sent' } as const;
 

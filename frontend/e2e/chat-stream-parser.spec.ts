@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { readChatStream } from '../src/lib/chat/stream-parser';
+import { readChatStream } from '../src/features/chat/lib/stream-parser';
 
 function stream(text: string) {
   return new ReadableStream<Uint8Array>({

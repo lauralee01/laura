@@ -1,0 +1,85 @@
+import { authedFetch, readJson } from '@/lib/api-client';
+import { getApiBaseUrl } from '@/lib/api-base';
+
+export type MemoryItem = {
+  id: number;
+  content: string;
+  createdAt: string;
+};
+
+function parseMemoryItem(value: unknown): MemoryItem | null {
+  if (typeof value !== 'object' || value === null) {
+    return null;
+  }
+  const raw = value as {
+    id?: unknown;
+    content?: unknown;
+    createdAt?: unknown;
+  };
+  const id = typeof raw.id === 'number' ? raw.id : Number(raw.id);
+  if (!Number.isFinite(id) || id <= 0) {
+    return null;
+  }
+  if (typeof raw.content !== 'string') {
+    return null;
+  }
+  if (typeof raw.createdAt !== 'string' || !raw.createdAt.trim()) {
+    return null;
+  }
+  return {
+    id,
+    content: raw.content,
+    createdAt: raw.createdAt,
+  };
+}
+
+export async function listMemories(): Promise<MemoryItem[]> {
+  const url = `${getApiBaseUrl()}/memory`;
+  const res = await authedFetch(url, { method: 'GET' });
+  const data = await readJson(res, 'Memory');
+
+  if (typeof data !== 'object' || data === null) {
+    throw new Error('Memory list response was not an object.');
+  }
+
+  const memoriesRaw = (data as { memories?: unknown }).memories;
+  if (!Array.isArray(memoriesRaw)) {
+    return [];
+  }
+
+  const out: MemoryItem[] = [];
+  for (const item of memoriesRaw) {
+    const parsed = parseMemoryItem(item);
+    if (parsed) {
+      out.push(parsed);
+    }
+  }
+  return out;
+}
+
+export async function updateMemory(
+  id: number,
+  content: string,
+): Promise<MemoryItem> {
+  const url = `${getApiBaseUrl()}/memory/${id}`;
+  const res = await authedFetch(url, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content }),
+  });
+  const data = await readJson(res, 'Memory');
+  if (typeof data !== 'object' || data === null) {
+    throw new Error('Memory update response was not an object.');
+  }
+  const memory = parseMemoryItem((data as { memory?: unknown }).memory);
+  if (!memory) {
+    throw new Error('Memory update response missing memory.');
+  }
+  return memory;
+}
+
+export async function deleteMemory(id: number): Promise<void> {
+  const url = `${getApiBaseUrl()}/memory/${id}`;
+  const res = await authedFetch(url, { method: 'DELETE' });
+  await readJson(res, 'Memory');
+}
