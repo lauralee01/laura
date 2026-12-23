@@ -13,8 +13,7 @@ import type { StoredChatMessage } from '@/lib/chat-types';
 type Options = {
   accountReady: boolean;
   conversationIdRef: React.MutableRefObject<string | undefined>;
-  loading: boolean;
-  streaming: boolean;
+  isGenerating: boolean;
   setConversationId: (value: string | undefined) => void;
   setMessages: React.Dispatch<React.SetStateAction<StoredChatMessage[]>>;
   conversations: ConversationSummary[];
@@ -33,8 +32,7 @@ type Options = {
 export function useChatThreads({
   accountReady,
   conversationIdRef,
-  loading,
-  streaming,
+  isGenerating,
   setConversationId,
   setMessages,
   conversations,
@@ -65,7 +63,7 @@ export function useChatThreads({
 
   const openThread = useCallback(
     async (id: string) => {
-      if (!accountReady || loading || streaming) {
+      if (!accountReady || isGenerating) {
         return;
       }
 
@@ -102,19 +100,18 @@ export function useChatThreads({
       }
     },
     [
-      loading,
+      isGenerating,
       pinToBottom,
       accountReady,
       setConversationId,
       setError,
       setInitializing,
       setMessages,
-      streaming,
     ],
   );
 
   const handleNewChat = useCallback(async () => {
-    if (!accountReady || loading || streaming || creatingConversation) {
+    if (!accountReady || isGenerating || creatingConversation) {
       return;
     }
 
@@ -149,25 +146,24 @@ export function useChatThreads({
   }, [
     abortActiveStream,
     creatingConversation,
-    loading,
+    isGenerating,
     pinToBottom,
     reloadSidebar,
     accountReady,
     setConversationId,
     setError,
     setMessages,
-    streaming,
   ]);
 
   const selectConversation = useCallback(
     (id: string) => {
-      if (loading || streaming) {
+      if (isGenerating) {
         return;
       }
       setSidebarOpen(false);
       void openThread(id);
     },
-    [loading, openThread, streaming],
+    [isGenerating, openThread],
   );
 
   const renameConversation = useCallback(
@@ -201,7 +197,7 @@ export function useChatThreads({
 
   const deleteConversation = useCallback(
     async (id: string) => {
-      if (!accountReady || loading || streaming) {
+      if (!accountReady || isGenerating) {
         return;
       }
 
@@ -240,13 +236,12 @@ export function useChatThreads({
       conversationIdRef,
       removeConversation,
       reloadSidebar,
-      loading,
+      isGenerating,
       openThread,
       accountReady,
       setConversationId,
       setError,
       setMessages,
-      streaming,
     ],
   );
 

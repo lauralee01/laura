@@ -2,19 +2,18 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 
+import type { StreamStatus } from './useChatStream';
+
 type Options = {
   messagesLength: number;
-  loading: boolean;
+  status: StreamStatus;
   initializing: boolean;
-  streaming: boolean;
 };
-
 
 export function useChatScroll({
   messagesLength,
-  loading,
+  status,
   initializing,
-  streaming,
 }: Options) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -41,9 +40,9 @@ export function useChatScroll({
     }
 
     bottomRef.current?.scrollIntoView({
-      behavior: initializing || streaming ? 'auto' : 'smooth',
+      behavior: initializing || status === 'streaming' ? 'auto' : 'smooth',
     });
-  }, [messagesLength, loading, initializing, streaming]);
+  }, [messagesLength, status, initializing]);
 
   return {
     bottomRef,

@@ -48,11 +48,11 @@ export function useChat() {
     pinToBottom: () => pinToBottomRef.current(),
   });
 
+  const isGenerating = stream.status !== 'idle';
   const scroll = useChatScroll({
     messagesLength: messages.length,
-    loading: stream.loading,
+    status: stream.status,
     initializing,
-    streaming: stream.streaming,
   });
 
   const { pinToBottom } = scroll;
@@ -63,8 +63,7 @@ export function useChat() {
   const threads = useChatThreads({
     accountReady,
     conversationIdRef,
-    loading: stream.loading,
-    streaming: stream.streaming,
+    isGenerating,
     setConversationId,
     setMessages,
     conversations,
@@ -77,8 +76,7 @@ export function useChat() {
   });
 
   const isBusy =
-    stream.loading ||
-    stream.streaming ||
+    isGenerating ||
     threads.creatingConversation ||
     threads.deletingConversation ||
     initializing;
@@ -90,13 +88,12 @@ export function useChat() {
     messages,
     input: stream.input,
     setInput: stream.setInput,
-    loading: stream.loading,
-    streaming: stream.streaming,
+    streaming: stream.status === 'streaming',
     initializing,
     creatingConversation: threads.creatingConversation,
     isBusy,
     /** True while a reply is in flight (thinking or streaming tokens). */
-    isGenerating: stream.loading || stream.streaming,
+    isGenerating,
     error,
     setError,
     sidebarOpen: threads.sidebarOpen,
@@ -104,7 +101,7 @@ export function useChat() {
     bottomRef: scroll.bottomRef,
     scrollContainerRef: scroll.scrollContainerRef,
     updateStickToBottom: scroll.updateStickToBottom,
-    showThinking: stream.loading && !stream.streaming,
+    showThinking: stream.status === 'thinking',
     statusLabel: stream.statusLabel,
     handleSubmit: stream.handleSubmit,
     sendMessage: stream.sendMessage,
