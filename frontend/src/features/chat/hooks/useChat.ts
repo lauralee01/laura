@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useConversations } from '@/features/conversations/useConversations';
 import type { StoredChatMessage } from '../lib/chat-types';
 import { useChatBootstrap } from './useChatBootstrap';
@@ -36,6 +36,7 @@ export function useChat() {
     setError,
   });
 
+  const requestPin = useCallback(() => pinToBottomRef.current(), []);
   const stream = useChatStream({
     accountReady,
     conversationId,
@@ -45,7 +46,7 @@ export function useChat() {
     setConversationId,
     setError,
     reloadSidebar,
-    pinToBottom: () => pinToBottomRef.current(),
+    pinToBottom: requestPin,
   });
 
   const isGenerating = stream.status !== 'idle';

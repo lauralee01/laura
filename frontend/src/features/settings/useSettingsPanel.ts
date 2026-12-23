@@ -1,5 +1,6 @@
 'use client';
 
+import { useAutoClearFlash } from '@/hooks/useAutoClearFlash';
 import { useCallback, useEffect, useState } from 'react';
 import {
   fetchUserPrefs,
@@ -55,13 +56,7 @@ export function useSettingsPanel(open: boolean, accountReady: boolean) {
     void load();
   }, [open, load]);
 
-  useEffect(() => {
-    if (!savedFlash) {
-      return;
-    }
-    const id = window.setTimeout(clearSavedFlash, 4000);
-    return () => window.clearTimeout(id);
-  }, [savedFlash, clearSavedFlash]);
+  useAutoClearFlash(savedFlash, clearSavedFlash);
 
   const save = useCallback(async () => {
     const minutes = Number(meetingMinutes);

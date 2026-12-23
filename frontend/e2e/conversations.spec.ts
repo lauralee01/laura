@@ -89,3 +89,36 @@ test('a late rename refresh cannot bring back a deleted chat', async ({
   await expect(page.getByText(renamed.preview)).toBeVisible();
   await expect(page.getByText('Original transcript')).toBeVisible();
 });
+
+test('delete stays pending until the server responds', async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(endpoint + '/b', async (route) => {
+    await gate;
+    await route.fulfill({ json: {} });
+  });
+  await page.route(endpoint, (route) =>
+    route.fulfill({ json: { conversations: [active] } }),
+  );
+  await deleteChat(page, other.preview);
+  const dialog = page.getByRole('alertdialog');
+  try {
+    await expect(dialog.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  } finally {
+    release();
+  }
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByText(other.preview)).toHaveCount(0);
+});
+
+test('a blank title cannot be saved and Escape cancels rename', async ({ page }) => {
+  await page.getByRole('button', { name: 'Chat options: Active chat' }).click();
+  await page.getByRole('menuitem', { name: 'Rename' }).click();
+  const title = page.getByRole('textbox', { name: 'Chat title' });
+  await title.fill('   ');
+  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+  await title.press('Escape');
+  await expect(title).toHaveCount(0);
+  await expect(page.getByText(active.preview)).toBeVisible();
+});

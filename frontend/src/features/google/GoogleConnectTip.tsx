@@ -1,10 +1,5 @@
-'use client';
-
-import { useCallback, useEffect, useState } from 'react';
-import {
-  fetchGoogleConnectionStatus,
-  fetchGoogleOAuthStartUrl,
-} from './google-oauth-api';
+import { useState } from 'react';
+import { useGoogleConnection } from './GoogleConnection';
 import { IconClose } from '@/components/ui/ChatIcons';
 
 const STORAGE_KEY = 'laura.googleConnectTipDismissed';
@@ -14,64 +9,25 @@ type Props = {
 };
 
 export function GoogleConnectTip({ accountReady }: Props) {
-  // null = not checked yet (or the check failed): the tip stays hidden.
-  const [connected, setConnected] = useState<boolean | null>(null);
-  const [dismissed, setDismissed] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  const visible = accountReady && !dismissed && connected === false;
-
-  const refreshStatus = useCallback(() => {
-    if (!accountReady) {
-      return;
-    }
-
-    if (window.localStorage.getItem(STORAGE_KEY) === '1') {
-      return;
-    }
-
-    void fetchGoogleConnectionStatus()
-      .then((isConnected) => {
-        setConnected(isConnected);
-      })
-      .catch(() => {
-        setConnected(null);
-      });
-  }, [accountReady]);
-
-  useEffect(() => {
-    refreshStatus();
-  }, [refreshStatus]);
-
-  useEffect(() => {
-    const onChanged = () => refreshStatus();
-    window.addEventListener('google-connection-changed', onChanged);
-    window.addEventListener('focus', onChanged);
-    return () => {
-      window.removeEventListener('google-connection-changed', onChanged);
-      window.removeEventListener('focus', onChanged);
-    };
-  }, [refreshStatus]);
-
-  const dismiss = useCallback(() => {
-    window.localStorage.setItem(STORAGE_KEY, '1');
-    setDismissed(true);
-  }, []);
-
-  const onConnect = useCallback(async () => {
-    if (busy) {
-      return;
-    }
-    setBusy(true);
+  const { connected, busy, onConnect } = useGoogleConnection();
+  const [dismissed, setDismissed] = useState(() => {
     try {
-      const url = await fetchGoogleOAuthStartUrl();
-      window.location.assign(url);
+      return typeof window !== 'undefined' && window.localStorage.getItem(STORAGE_KEY) === '1';
     } catch {
-      setBusy(false);
+      return false;
     }
-  }, [busy]);
+  });
 
-  if (!visible) {
+  function dismiss() {
+    setDismissed(true);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, '1');
+    } catch {
+      // Dismiss for this visit when browser storage is unavailable.
+    }
+  }
+
+  if (!accountReady || dismissed || connected !== false) {
     return null;
   }
 

@@ -1,10 +1,4 @@
-'use client';
-
-import { useCallback, useEffect, useState } from 'react';
-import {
-  fetchGoogleConnectionStatus,
-  fetchGoogleOAuthStartUrl,
-} from './google-oauth-api';
+import { useGoogleConnection } from './GoogleConnection';
 
 type Variant = 'sidebar' | 'default';
 
@@ -17,67 +11,7 @@ export function GoogleConnectButton({
   accountReady,
   variant = 'default',
 }: Props) {
-  const [connected, setConnected] = useState<boolean | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const refresh = useCallback(() => {
-    if (!accountReady) {
-      return;
-    }
-    void fetchGoogleConnectionStatus()
-      .then(setConnected)
-      .catch(() => setConnected(false));
-  }, [accountReady]);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
-
-  useEffect(() => {
-    const onFocus = () => refresh();
-    const onVis = () => {
-      if (document.visibilityState === 'visible') {
-        refresh();
-      }
-    };
-    window.addEventListener('focus', onFocus);
-    document.addEventListener('visibilitychange', onVis);
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVis);
-    };
-  }, [refresh]);
-
-  useEffect(() => {
-    const onGoogleConnectionChanged = () => {
-      refresh();
-    };
-
-    window.addEventListener(
-      'google-connection-changed',
-      onGoogleConnectionChanged,
-    );
-
-    return () => {
-      window.removeEventListener(
-        'google-connection-changed',
-        onGoogleConnectionChanged,
-      );
-    };
-  }, [refresh]);
-
-  const onConnect = useCallback(async () => {
-    if (!accountReady || busy) {
-      return;
-    }
-    setBusy(true);
-    try {
-      const url = await fetchGoogleOAuthStartUrl();
-      window.location.assign(url);
-    } catch {
-      setBusy(false);
-    }
-  }, [accountReady, busy]);
+  const { connected, busy, onConnect } = useGoogleConnection();
 
   if (!accountReady) {
     return null;

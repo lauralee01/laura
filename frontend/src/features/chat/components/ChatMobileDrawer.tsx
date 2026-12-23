@@ -2,21 +2,13 @@ import { memo } from 'react';
 import { BrandLockup } from '@/components/BrandLockup';
 import { GoogleConnectButton } from '@/features/google/GoogleConnectButton';
 import { LogOutButton } from '@/features/auth/LogOutButton';
-import { SidebarConversationList } from '@/features/conversations/SidebarConversationList';
+import { SidebarConversationList, type ConversationListProps } from '@/features/conversations/SidebarConversationList';
 import { IconClose } from '@/components/ui/ChatIcons';
-import type { ConversationSummary } from '@/features/conversations/conversations';
 
-type Props = {
+type Props = ConversationListProps & {
   accountReady: boolean;
   open: boolean;
   onClose: () => void;
-  conversations: ConversationSummary[];
-  activeId: string | undefined;
-  onSelect: (id: string) => void;
-  onNewChat: () => void;
-  onRename: (id: string, title: string) => void | Promise<void>;
-  onDelete: (id: string) => void | Promise<void>;
-  disabled: boolean;
   onOpenMemories?: () => void;
   onOpenWritingDesk?: () => void;
   onOpenSettings?: () => void;

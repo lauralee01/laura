@@ -59,7 +59,7 @@ const markdownComponents = {
   ),
 };
 
-function MessageMarkdown({ content }: { content: string }) {
+const MessageMarkdown = memo(function MessageMarkdown({ content }: { content: string }) {
   return (
     <div className="min-w-0 overflow-hidden break-words">
       <ReactMarkdown
@@ -70,7 +70,7 @@ function MessageMarkdown({ content }: { content: string }) {
       </ReactMarkdown>
     </div>
   );
-}
+});
 
 export const ChatMessageList = memo(function ChatMessageList({
   messages,
