@@ -126,6 +126,115 @@ describe('Accounts, sessions and data isolation (integration)', () => {
       .send({ email, password });
   }
 
+  async function draftFixture() {
+    const cookie = cookieFrom(await signUp('writer@example.com'));
+    const created = await request(server)
+      .post('/writing-desk')
+      .set('Cookie', cookie)
+      .set('Origin', ORIGIN)
+      .send({ title: 'Original', body: 'First', tone: 'warm' })
+      .expect(201);
+    const { draft } = bodyAs<{ draft: { id: number } }>(created);
+    return {
+      id: draft.id,
+      patch: (changes: object) =>
+        request(server)
+          .patch(`/writing-desk/${draft.id}`)
+          .set('Cookie', cookie)
+          .set('Origin', ORIGIN)
+          .send(changes)
+          .expect(200),
+    };
+  }
+
+  it('draft rename preserves tone and history until tone is explicitly cleared', async () => {
+    const { patch } = await draftFixture();
+    const renamed = await patch({ title: 'Renamed' });
+    expect(renamed.body).toMatchObject({
+      draft: { title: 'Renamed', tone: 'warm', versions: [] },
+    });
+    const cleared = await patch({ tone: null });
+    expect(cleared.body).toMatchObject({
+      draft: { tone: null, versions: [{ body: 'First', tone: 'warm' }] },
+    });
+  });
+
+  it('draft edits preserve concurrent changes and the latest version', async () => {
+    const { id, patch } = await draftFixture();
+    const writer = await pool.connect();
+    let committed = false;
+    try {
+      await writer.query('BEGIN');
+      // Keep a competing edit uncommitted until the HTTP writer reaches the row.
+      await writer.query(
+        `UPDATE writing_drafts SET title = 'Renamed', body = 'Second',
+           versions = jsonb_build_array(jsonb_build_object('body', body, 'tone', tone))
+         WHERE id = $1`,
+        [id],
+      );
+      const pending = patch({ body: 'Third', tone: 'warm' }).then((res) => res);
+      let blocked = false;
+      const deadline = Date.now() + 2500;
+      while (!blocked && Date.now() < deadline) {
+        const result = await writer.query(
+          'SELECT 1 FROM pg_locks WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))',
+        );
+        blocked = Boolean(result.rowCount);
+        if (!blocked) await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      await writer.query('COMMIT');
+      committed = true;
+      const saved = await pending;
+      expect(blocked).toBe(true);
+      expect(saved.body).toMatchObject({
+        draft: {
+          title: 'Renamed',
+          body: 'Third',
+          versions: [{ body: 'Second' }, { body: 'First' }],
+        },
+      });
+    } finally {
+      if (!committed) await writer.query('ROLLBACK');
+      writer.release();
+    }
+  });
+
+  it('rejected preferences leave every field unchanged', async () => {
+    const cookie = cookieFrom(await signUp('settings@example.com'));
+    const patch = (changes: object) =>
+      request(server)
+        .patch('/me/preferences')
+        .set('Cookie', cookie)
+        .set('Origin', ORIGIN)
+        .send(changes);
+    const initial = {
+      timeZone: 'UTC',
+      location: 'London',
+      tone: 'warm',
+      defaultMeetingMinutes: 45,
+    };
+    await patch(initial).expect(200);
+    await patch({ location: 'Boston', tone: 'invalid' }).expect(400);
+    await patch({
+      timeZone: 'America/New_York',
+      tone: 'casual',
+      defaultMeetingMinutes: 5,
+    }).expect(400);
+    const current = await request(server)
+      .get('/me/preferences')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(current.body).toMatchObject(initial);
+    const partial = await patch({ tone: 'concise' }).expect(200);
+    expect(partial.body).toMatchObject({ ...initial, tone: 'concise' });
+    const cleared = await patch({ location: null }).expect(200);
+    expect(cleared.body).toMatchObject({
+      ...initial,
+      location: null,
+      tone: 'concise',
+    });
+  });
+
   it('signs up, sets an HttpOnly sign-in cookie, and /auth/me returns the account', async () => {
     const res = await signUp('first@example.com');
     expect(res.status).toBe(201);

@@ -119,59 +119,72 @@ export class WritingDeskService implements OnModuleDestroy {
     id: number,
     input: { title?: string; body?: string; tone?: string | null },
   ): Promise<WritingDraft | null> {
-    const existing = await this.getDraft(userId, id);
-    if (!existing) {
-      return null;
+    const uid = userId.trim();
+    if (!uid || !Number.isFinite(id) || id <= 0) return null;
+
+    // Read the latest committed fields and versions under the same lock as the write.
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const locked = await client.query<DraftRow>(
+        `SELECT id, title, body, tone, versions, created_at, updated_at
+         FROM writing_drafts WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [id, uid],
+      );
+      if (!locked.rows[0]) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+      const existing = mapDraft(locked.rows[0]);
+
+      const nextTitle =
+        typeof input.title === 'string' && input.title.trim()
+          ? input.title.trim()
+          : existing.title;
+      const nextBody =
+        typeof input.body === 'string' ? input.body.trim() : existing.body;
+      if (!nextBody) {
+        throw new Error('body must not be empty');
+      }
+
+      const nextTone =
+        input.tone === undefined ? existing.tone : normalizeTone(input.tone);
+
+      const bodyChanged = nextBody !== existing.body;
+      const toneChanged = nextTone !== existing.tone;
+      const versions =
+        bodyChanged || toneChanged
+          ? pushVersion(existing.versions, {
+              body: existing.body,
+              tone: existing.tone,
+              savedAt: new Date().toISOString(),
+            })
+          : existing.versions;
+
+      turnSignal()?.throwIfAborted();
+      const res = await client.query<DraftRow>(
+        `
+        UPDATE writing_drafts
+        SET title = $3,
+            body = $4,
+            tone = $5,
+            versions = $6::jsonb,
+            updated_at = clock_timestamp()
+        WHERE id = $1 AND user_id = $2
+        RETURNING id, title, body, tone, versions, created_at, updated_at;
+        `,
+        [id, uid, nextTitle, nextBody, nextTone, JSON.stringify(versions)],
+      );
+
+      const updated = mapDraft(res.rows[0]);
+      await client.query('COMMIT');
+      return updated;
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
     }
-
-    const nextTitle =
-      typeof input.title === 'string' && input.title.trim()
-        ? input.title.trim()
-        : existing.title;
-    const nextBody =
-      typeof input.body === 'string' ? input.body.trim() : existing.body;
-    if (!nextBody) {
-      throw new Error('body must not be empty');
-    }
-
-    const toneProvided = 'tone' in input;
-    const nextTone = toneProvided ? normalizeTone(input.tone) : existing.tone;
-
-    const bodyChanged = nextBody !== existing.body;
-    const toneChanged = nextTone !== existing.tone;
-    const versions =
-      bodyChanged || toneChanged
-        ? pushVersion(existing.versions, {
-            body: existing.body,
-            tone: existing.tone,
-            savedAt: new Date().toISOString(),
-          })
-        : existing.versions;
-
-    turnSignal()?.throwIfAborted();
-    const res = await this.pool.query<DraftRow>(
-      `
-      UPDATE writing_drafts
-      SET title = $3,
-          body = $4,
-          tone = $5,
-          versions = $6::jsonb,
-          updated_at = NOW()
-      WHERE id = $1 AND user_id = $2
-      RETURNING id, title, body, tone, versions, created_at, updated_at;
-      `,
-      [
-        id,
-        userId.trim(),
-        nextTitle,
-        nextBody,
-        nextTone,
-        JSON.stringify(versions),
-      ],
-    );
-
-    const row = res.rows[0];
-    return row ? mapDraft(row) : null;
   }
 
   async deleteDraft(userId: string, id: number): Promise<boolean> {

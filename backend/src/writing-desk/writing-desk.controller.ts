@@ -100,9 +100,7 @@ export class WritingDeskController {
       const draft = await this.writingDesk.updateDraft(userId, id, {
         title: typeof body?.title === 'string' ? body.title : undefined,
         body: typeof body?.body === 'string' ? body.body : undefined,
-        tone: Object.prototype.hasOwnProperty.call(body ?? {}, 'tone')
-          ? body.tone
-          : undefined,
+        tone: body?.tone,
       });
       if (!draft) {
         throw new NotFoundException('Draft not found');

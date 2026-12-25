@@ -14,6 +14,13 @@ export type UserPrefs = {
   defaultMeetingMinutes: number;
 };
 
+export type UserPreferencesPatch = {
+  timeZone?: string;
+  location?: string | null;
+  tone?: string;
+  defaultMeetingMinutes?: number;
+};
+
 export function isUserTone(value: unknown): value is UserTone {
   return (
     typeof value === 'string' &&

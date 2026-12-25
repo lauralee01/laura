@@ -25,6 +25,7 @@ import {
   isUserTone,
   normalizeMeetingMinutes,
   type UserPrefs,
+  type UserPreferencesPatch,
   type UserTone,
 } from './user-prefs.types';
 
@@ -234,28 +235,7 @@ export class UserPreferencesService implements OnModuleDestroy {
     const uid = (userId ?? '').trim();
     if (!uid) return;
 
-    const tz = (timeZone ?? '').trim();
-    if (!tz) {
-      throw new BadRequestException('timeZone must not be empty');
-    }
-
-    // Validate to ensure later Luxon conversions won’t fail.
-    // Luxon treats IANA names and (usually) "UTC" as valid zones.
-    if (!IANAZone.isValidZone(tz)) {
-      throw new BadRequestException(
-        `Invalid timezone. Please use an IANA timezone like America/Chicago.`,
-      );
-    }
-
-    await this.pool.query(
-      `
-      INSERT INTO user_preferences (user_id, timezone)
-      VALUES ($1, $2)
-      ON CONFLICT (user_id)
-      DO UPDATE SET timezone = EXCLUDED.timezone, updated_at = now();
-      `,
-      [uid, tz],
-    );
+    await this.patchUserPrefs(uid, { timeZone });
   }
 
   async getLocation(userId: string): Promise<string | null> {
@@ -281,83 +261,76 @@ export class UserPreferencesService implements OnModuleDestroy {
 
     if (!uid || !loc) return;
 
-    await this.pool.query(
-      `
-    INSERT INTO user_preferences (user_id, location, updated_at)
-    VALUES ($1, $2, NOW())
-    ON CONFLICT (user_id)
-    DO UPDATE SET
-      location = EXCLUDED.location,
-      updated_at = NOW();
-    `,
-      [uid, loc],
-    );
+    await this.patchUserPrefs(uid, { location: loc });
   }
 
-  async clearLocation(userId: string): Promise<void> {
-    const uid = userId.trim();
-    if (!uid) return;
-
-    await this.pool.query(
-      `
-      INSERT INTO user_preferences (user_id, location, updated_at)
-      VALUES ($1, NULL, NOW())
-      ON CONFLICT (user_id)
-      DO UPDATE SET
-        location = NULL,
-        updated_at = NOW();
-      `,
-      [uid],
-    );
-  }
-
-  async setTone(userId: string, tone: UserTone): Promise<void> {
-    const uid = userId.trim();
-    if (!uid) return;
-    if (!isUserTone(tone)) {
+  async patchUserPrefs(
+    userId: string,
+    patch: UserPreferencesPatch,
+  ): Promise<UserPrefs> {
+    if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+      throw new BadRequestException('Expected a preferences object');
+    }
+    const { timeZone, location, tone, defaultMeetingMinutes } = patch;
+    if (
+      timeZone !== undefined &&
+      (typeof timeZone !== 'string' || !IANAZone.isValidZone(timeZone.trim()))
+    ) {
+      throw new BadRequestException(
+        'Invalid timezone. Please use an IANA timezone like America/Chicago.',
+      );
+    }
+    if (
+      location !== undefined &&
+      location !== null &&
+      typeof location !== 'string'
+    ) {
+      throw new BadRequestException('location must be a string or null');
+    }
+    if (tone !== undefined && !isUserTone(tone)) {
       throw new BadRequestException(
         'tone must be one of: warm, concise, casual',
       );
     }
-
-    await this.pool.query(
-      `
-      INSERT INTO user_preferences (user_id, tone, updated_at)
-      VALUES ($1, $2, NOW())
-      ON CONFLICT (user_id)
-      DO UPDATE SET
-        tone = EXCLUDED.tone,
-        updated_at = NOW();
-      `,
-      [uid, tone],
-    );
-  }
-
-  async setDefaultMeetingMinutes(
-    userId: string,
-    minutes: number,
-  ): Promise<void> {
-    const uid = userId.trim();
-    if (!uid) return;
-
-    const normalized = normalizeMeetingMinutes(minutes);
-    if (normalized === null) {
+    const minutes = normalizeMeetingMinutes(defaultMeetingMinutes);
+    if (defaultMeetingMinutes !== undefined && minutes === null) {
       throw new BadRequestException(
         'defaultMeetingMinutes must be an integer between 15 and 180',
       );
     }
+    if (
+      timeZone === undefined &&
+      location === undefined &&
+      tone === undefined &&
+      minutes === null
+    ) {
+      return this.getUserPrefs(userId);
+    }
 
-    await this.pool.query(
-      `
-      INSERT INTO user_preferences (user_id, default_meeting_minutes, updated_at)
-      VALUES ($1, $2, NOW())
-      ON CONFLICT (user_id)
-      DO UPDATE SET
-        default_meeting_minutes = EXCLUDED.default_meeting_minutes,
-        updated_at = NOW();
-      `,
-      [uid, normalized],
+    // Only location supports explicit clearing. Omitted fields keep the current row's values.
+    const result = await this.pool.query<UserPrefs>(
+      `INSERT INTO user_preferences (user_id, timezone, location, tone, default_meeting_minutes)
+       VALUES ($1, $2, $3, COALESCE($4::text, $7), COALESCE($5::integer, $8))
+       ON CONFLICT (user_id) DO UPDATE SET
+         timezone = COALESCE(EXCLUDED.timezone, user_preferences.timezone),
+         location = CASE WHEN $6 THEN EXCLUDED.location ELSE user_preferences.location END,
+         tone = COALESCE($4, user_preferences.tone),
+         default_meeting_minutes = COALESCE($5, user_preferences.default_meeting_minutes),
+         updated_at = NOW()
+       RETURNING timezone AS "timeZone", location, tone,
+                 default_meeting_minutes AS "defaultMeetingMinutes"`,
+      [
+        userId.trim(),
+        timeZone?.trim(),
+        location?.trim() || null,
+        tone,
+        minutes,
+        location !== undefined,
+        DEFAULT_USER_TONE,
+        DEFAULT_MEETING_MINUTES,
+      ],
     );
+    return result.rows[0];
   }
 
   async setPendingAction(

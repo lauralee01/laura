@@ -14,17 +14,13 @@ describe('AppController', () => {
         {
           provide: UserPreferencesService,
           useValue: {
-            setTimeZone: jest.fn(),
+            patchUserPrefs: jest.fn(),
             getUserPrefs: jest.fn(async () => ({
               timeZone: null,
               location: null,
               tone: 'warm',
               defaultMeetingMinutes: 60,
             })),
-            setLocation: jest.fn(),
-            clearLocation: jest.fn(),
-            setTone: jest.fn(),
-            setDefaultMeetingMinutes: jest.fn(),
           },
         },
       ],
