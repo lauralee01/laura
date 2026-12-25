@@ -3,7 +3,7 @@ import { GeminiStreamInterrupted } from '../../../llm/gemini-stream';
 import { LlmService } from '../../../llm/llm.service';
 import { WebSearchService } from '../../../integrations/web-search/web-search.service';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { UserPreferencesService } from '../../../preferences/user-preferences.service';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import {
   buildCurrentContext,
@@ -51,21 +51,8 @@ export class WebSearchToolHandler {
       const rawQuery = getSearchQuery(message, envelope);
       const rawLocationHint = getLocationHint(envelope);
 
-      /*
-       * Prefer caller-prefetched prefs (chat bootstrap) so we do not
-       * pay another Redis round-trip on the hot web-search path.
-       */
-      let storedLocation: string | null;
-      let storedTimeZone: string | null;
-      if (userContext) {
-        storedLocation = userContext.location;
-        storedTimeZone = userContext.timeZone;
-      } else {
-        [storedLocation, storedTimeZone] = await Promise.all([
-          this.userPreferences.getLocation(userId),
-          this.userPreferences.getTimeZone(userId),
-        ]);
-      }
+      const { location: storedLocation, timeZone: storedTimeZone } =
+        userContext ?? (await this.userPreferences.getUserPrefs(userId));
 
       const locationHint = resolveLocationHint(rawLocationHint, storedLocation);
       if (locationHint === null) {

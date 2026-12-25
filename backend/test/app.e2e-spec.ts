@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { Pool } from 'pg';
-import { UserPreferencesService } from '../src/chat/user-preferences.service';
+import { UserPreferencesService } from '../src/preferences/user-preferences.service';
 import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';

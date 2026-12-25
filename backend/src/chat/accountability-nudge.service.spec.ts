@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MemoryService } from '../memory/memory.service';
 import { AccountabilityNudgeService } from './accountability-nudge.service';
-import { UserPreferencesService } from './user-preferences.service';
+import { PendingStateService } from './pending-state.service';
 
 describe('AccountabilityNudgeService', () => {
   let service: AccountabilityNudgeService;
@@ -22,7 +22,7 @@ describe('AccountabilityNudgeService', () => {
           useValue: { searchMemories },
         },
         {
-          provide: UserPreferencesService,
+          provide: PendingStateService,
           useValue: { getAccountabilityNudge, setAccountabilityNudge },
         },
       ],

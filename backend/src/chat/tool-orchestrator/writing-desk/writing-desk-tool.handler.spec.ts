@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { WritingDeskService } from '../../../writing-desk/writing-desk.service';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { PendingStateService } from '../../pending-state.service';
 import { WritingDeskToolHandler } from './writing-desk-tool.handler';
 import type { IntentEnvelope } from '../../intent/intent.types';
 
@@ -41,7 +41,7 @@ describe('WritingDeskToolHandler', () => {
           useValue: { createDraft, updateDraft, listDrafts },
         },
         {
-          provide: UserPreferencesService,
+          provide: PendingStateService,
           useValue: { setWritingDeskPending, clearWritingDeskPending },
         },
       ],

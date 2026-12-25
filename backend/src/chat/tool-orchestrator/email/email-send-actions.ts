@@ -9,7 +9,7 @@ import type {
   PendingRequest,
   PendingRequestService,
 } from '../../pending-request.service';
-import type { UserPreferencesService } from '../../user-preferences.service';
+import type { EmailStateService } from '../../email-state.service';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import { publishDraft } from './email-draft-create';
@@ -20,7 +20,7 @@ const stale =
 export type EmailSendActionDeps = {
   emailService: EmailService;
   pendingRequestService: PendingRequestService;
-  userPreferences: UserPreferencesService;
+  emailState: EmailStateService;
 };
 
 export async function cancelPendingSendKeepDraft(
@@ -29,7 +29,7 @@ export async function cancelPendingSendKeepDraft(
   pendingSend: PendingRequest<PendingEmailSendPayload>,
 ): Promise<ToolReplyInput> {
   if (
-    !(await deps.userPreferences.claimEmailDraft(
+    !(await deps.emailState.claimEmailDraft(
       userId,
       pendingSend.payload.draftId,
       pendingSend.approvalId,
@@ -53,8 +53,7 @@ export async function deleteRememberedDraft(
       'email_send',
     );
   const remembered =
-    pendingSend?.payload ??
-    (await deps.userPreferences.getLastEmailDraft(userId));
+    pendingSend?.payload ?? (await deps.emailState.getLastEmailDraft(userId));
 
   if (!remembered?.draftId) {
     return (
@@ -65,7 +64,7 @@ export async function deleteRememberedDraft(
 
   try {
     if (
-      !(await deps.userPreferences.claimEmailDraft(
+      !(await deps.emailState.claimEmailDraft(
         userId,
         remembered.draftId,
         pendingSend?.approvalId,
@@ -104,7 +103,7 @@ export async function sendPendingEmailDraftNow(
     if (
       !pendingSend.approvalId ||
       chatTurn.getStore()?.approvalId !== pendingSend.approvalId ||
-      !(await deps.userPreferences.claimEmailDraft(
+      !(await deps.emailState.claimEmailDraft(
         userId,
         pendingSend.payload.draftId,
         pendingSend.approvalId,
@@ -138,7 +137,7 @@ export async function revisePendingEmailDraftNow(
 ): Promise<ToolReplyInput> {
   try {
     if (
-      !(await deps.userPreferences.claimEmailDraft(
+      !(await deps.emailState.claimEmailDraft(
         userId,
         pendingSend.payload.draftId,
         pendingSend.approvalId,

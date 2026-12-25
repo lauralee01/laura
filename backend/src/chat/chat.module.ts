@@ -29,7 +29,10 @@ import {
 } from './tool-orchestrator';
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
-import { UserPreferencesService } from './user-preferences.service';
+import { PreferencesModule } from '../preferences/preferences.module';
+import { PendingDocumentStore } from './pending-document.store';
+import { PendingStateService } from './pending-state.service';
+import { EmailStateService } from './email-state.service';
 import { PendingRequestService } from './pending-request.service';
 import { IntentRouterService, IntentShadowService } from './intent';
 import { GoogleOAuthModule } from '../integrations/google/google-oauth.module';
@@ -40,6 +43,7 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
 @Module({
   imports: [
     DatabaseModule,
+    PreferencesModule,
     LlmModule,
     MemoryModule,
     WritingDeskModule,
@@ -49,7 +53,6 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
     GoogleOAuthModule,
     AuthModule,
   ],
-  exports: [UserPreferencesService],
   controllers: [ChatController],
   providers: [
     ChatService,
@@ -76,7 +79,9 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
     ToolOrchestratorService,
     MemoryPersistenceService,
     ChatHistoryService,
-    UserPreferencesService,
+    PendingDocumentStore,
+    PendingStateService,
+    EmailStateService,
     PendingRequestService,
   ],
 })

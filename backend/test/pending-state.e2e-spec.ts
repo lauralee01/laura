@@ -1,3 +1,4 @@
+import { UserPreferencesService } from '../src/preferences/user-preferences.service';
 import { chatTurn } from '../src/common/chat-turn';
 import { publishDraft } from '../src/chat/tool-orchestrator/email/email-draft-create';
 import { handlePendingEmailSendTurn } from '../src/chat/tool-orchestrator/email/email-send-flow';
@@ -6,7 +7,9 @@ import type { IntentEnvelope } from '../src/chat/intent/intent.types';
 import { ChatHistoryService } from '../src/chat/chat-history.service';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
-import { UserPreferencesService } from '../src/chat/user-preferences.service';
+import { EmailStateService } from '../src/chat/email-state.service';
+import { PendingStateService } from '../src/chat/pending-state.service';
+import { PendingDocumentStore } from '../src/chat/pending-document.store';
 import { PendingRequestService } from '../src/chat/pending-request.service';
 
 const connectionString = process.env.PENDING_TEST_DATABASE_URL;
@@ -16,14 +19,17 @@ databaseSuite('PostgreSQL pending state', () => {
   const schema = 'pending_' + randomUUID().replaceAll('-', '');
   const db = new Pool({ connectionString });
   let scopedPool: Pool;
+  let documents: PendingDocumentStore;
   let history: ChatHistoryService;
-  let prefs: UserPreferencesService;
+  let emailState: EmailStateService;
+  let pendingState: PendingStateService;
   let requests: PendingRequestService;
 
   beforeAll(async () => {
     await db.query(`CREATE SCHEMA ${schema}`);
     await db.query(`CREATE TABLE ${schema}.user_preferences (
-      user_id text PRIMARY KEY, pending_action jsonb, updated_at timestamptz
+      user_id text PRIMARY KEY, pending_action jsonb, updated_at timestamptz DEFAULT now(),
+      timezone text, location text, tone text DEFAULT 'warm', default_meeting_minutes integer DEFAULT 60
     )`);
     await db.query(`CREATE TABLE ${schema}.conversations (
       id uuid PRIMARY KEY, user_id text, title text, updated_at timestamptz DEFAULT now()
@@ -37,8 +43,10 @@ databaseSuite('PostgreSQL pending state', () => {
     url.searchParams.set('options', '-c search_path=' + schema);
     scopedPool = new Pool({ connectionString: url.href });
     history = new ChatHistoryService(scopedPool);
-    prefs = new UserPreferencesService(scopedPool);
-    requests = new PendingRequestService(prefs);
+    documents = new PendingDocumentStore(scopedPool);
+    emailState = new EmailStateService(documents);
+    pendingState = new PendingStateService(documents);
+    requests = new PendingRequestService(pendingState);
   });
 
   afterAll(async () => {
@@ -94,10 +102,64 @@ databaseSuite('PostgreSQL pending state', () => {
     collectedSlots: {},
   };
 
+  it('keeps preferences and pending actions independent across concurrent writes', async () => {
+    const preferences = new UserPreferencesService(scopedPool);
+    const user = randomUUID();
+    const settings = {
+      timeZone: 'UTC',
+      location: 'London',
+      tone: 'concise',
+      defaultMeetingMinutes: 45,
+    };
+    const webSearch = {
+      type: 'web_search_missing_location',
+      message: 'Weather?',
+    } as const;
+    const writingDesk = {
+      type: 'writing_desk_awaiting_body',
+      title: 'Notes',
+      createdAt: Date.now(),
+    } as const;
+    await Promise.all([
+      preferences.patchUserPrefs(user, settings),
+      pendingState.setPendingAction(user, webSearch),
+      pendingState.setWritingDeskPending(user, writingDesk),
+    ]);
+    expect(await preferences.getUserPrefs(user)).toEqual(settings);
+    expect(await documents.getChatBootstrap(user)).toMatchObject({
+      ...settings,
+      webSearch,
+      writingDesk,
+    });
+    await Promise.all([
+      pendingState.clearPendingAction(user),
+      preferences.patchUserPrefs(user, { location: null }),
+    ]);
+    expect(await documents.getChatBootstrap(user)).toMatchObject({
+      ...settings,
+      location: null,
+      webSearch: null,
+      writingDesk,
+    });
+  });
+
+  it('uses the same defaults before and after creating pending state', async () => {
+    const user = randomUUID();
+    const settings = new UserPreferencesService(scopedPool);
+    const defaults = await settings.getUserPrefs(user);
+    expect(await documents.getChatBootstrap(user)).toMatchObject(defaults);
+    await requests.setPending(user, { ...base, actionType: 'calendar_create' });
+    expect(await settings.getUserPrefs(user)).toEqual(defaults);
+    expect(await documents.getChatBootstrap(user)).toMatchObject({
+      ...defaults,
+      tools: { calendar_create: { actionType: 'calendar_create' } },
+    });
+  });
+
   it('preserves concurrent first writes, including separate tool and contact entries', async () => {
     const id = randomUUID();
     await Promise.all([
-      prefs.setLastEmailDraft(id, {
+      emailState.setLastEmailDraft(id, {
         draftId: 'draft',
         recipients: [],
         subject: 'test',
@@ -106,22 +168,24 @@ databaseSuite('PostgreSQL pending state', () => {
       requests.setPending(id, { ...base, actionType: 'email_send' }),
       requests.setPending(id, { ...base, actionType: 'calendar_create' }),
       ...['Alice', 'Bob'].map((name) =>
-        prefs.upsertEmailContact(id, 'chat', name, name + '@example.com'),
+        emailState.upsertEmailContact(id, 'chat', name, name + '@example.com'),
       ),
     ]);
-    expect((await prefs.getLastEmailDraft(id))?.draftId).toBe('draft');
+    expect((await emailState.getLastEmailDraft(id))?.draftId).toBe('draft');
     expect(Object.keys(await requests.snapshotTools(id)).sort()).toEqual([
       'calendar_create',
       'email_send',
     ]);
     for (const name of ['Alice', 'Bob']) {
-      expect((await prefs.findEmailContact(id, 'chat', name))?.name).toBe(name);
+      expect((await emailState.findEmailContact(id, 'chat', name))?.name).toBe(
+        name,
+      );
     }
     await Promise.all([
       requests.clearPending(id, 'email_send'),
-      prefs.clearLastEmailDraft(id),
+      emailState.clearLastEmailDraft(id),
     ]);
-    expect(await prefs.getLastEmailDraft(id)).toBeNull();
+    expect(await emailState.getLastEmailDraft(id)).toBeNull();
     expect(Object.keys(await requests.snapshotTools(id))).toEqual([
       'calendar_create',
     ]);
@@ -131,7 +195,7 @@ databaseSuite('PostgreSQL pending state', () => {
     const id = randomUUID();
     const actionType = 'email_send';
     await requests.setPending(id, { ...base, actionType, ttlMs: -1 });
-    const stale = await prefs.getToolPendingMap(id);
+    const stale = await pendingState.getToolPendingMap(id);
     expect(stale.email_send).toBeDefined();
     await requests.setPending(id, { ...base, actionType });
     await requests.activateToolsSnapshot(id, stale);
@@ -148,7 +212,7 @@ databaseSuite('PostgreSQL pending state', () => {
       subject: draftId,
     });
     const deps = {
-      userPreferences: prefs,
+      emailState,
       pendingRequestService: requests,
       emailService: {
         sendDraft,
@@ -214,7 +278,9 @@ databaseSuite('PostgreSQL pending state', () => {
     await respond('A', a.approvalId);
     expect(sendDraft).not.toHaveBeenCalled();
     const remembered = (conversationId: string) =>
-      chatTurn.run({ conversationId }, () => prefs.getLastEmailDraft(user));
+      chatTurn.run({ conversationId }, () =>
+        emailState.getLastEmailDraft(user),
+      );
     expect(await remembered('B')).toBeNull();
     expect(await remembered('A')).toMatchObject({ draftId: 'A' });
   });
@@ -235,7 +301,7 @@ databaseSuite('PostgreSQL pending state', () => {
     await history.deleteConversation(user, deleted!);
     expect(
       await chatTurn.run({ conversationId: deleted! }, () =>
-        prefs.getLastEmailDraft(user),
+        emailState.getLastEmailDraft(user),
       ),
     ).toBeNull();
     await history.ensureConversation(user);

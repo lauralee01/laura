@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { EmailService } from '../../../integrations/email/email.service';
 import { LlmService } from '../../../llm/llm.service';
 import { PendingRequestService } from '../../pending-request.service';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { EmailStateService } from '../../email-state.service';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import {
   EmailToolHandler,
@@ -97,7 +97,7 @@ describe('EmailToolHandler draft delete', () => {
           },
         },
         {
-          provide: UserPreferencesService,
+          provide: EmailStateService,
           useValue: {
             getLastEmailDraft,
             setLastEmailDraft: jest.fn(),

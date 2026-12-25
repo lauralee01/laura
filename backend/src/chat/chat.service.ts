@@ -6,7 +6,7 @@ import { LlmChatTurn, LlmService } from '../llm/llm.service';
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
 import { PendingRequestService } from './pending-request.service';
-import { UserPreferencesService } from './user-preferences.service';
+import { UserPreferencesService } from '../preferences/user-preferences.service';
 import {
   IntentShadowService,
   IntentRouterService,

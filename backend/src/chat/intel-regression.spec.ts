@@ -1,3 +1,6 @@
+import { PendingDocumentStore } from './pending-document.store';
+import { PendingStateService } from './pending-state.service';
+import { EmailStateService } from './email-state.service';
 import { ChatContextService } from './chat-context.service';
 import { ChatPendingService } from './chat-pending.service';
 import { Test, TestingModule } from '@nestjs/testing';
@@ -8,7 +11,7 @@ import { ToolOrchestratorService } from './tool-orchestrator';
 import { MemoryPersistenceService } from './memory-persistence.service';
 import { ChatHistoryService } from './chat-history.service';
 import { PendingRequestService } from './pending-request.service';
-import { UserPreferencesService } from './user-preferences.service';
+import { UserPreferencesService } from '../preferences/user-preferences.service';
 import { IntentShadowService, IntentRouterService } from './intent';
 import { GoogleOAuthService } from '../integrations/google/google-oauth.service';
 import { AuthService } from '../auth/auth.service';
@@ -139,7 +142,7 @@ describe('chat pipeline intelligence regressions', () => {
           },
         },
         {
-          provide: UserPreferencesService,
+          provide: PendingDocumentStore,
           useValue: {
             getChatBootstrap: jest.fn(async () => ({
               timeZone: 'America/Chicago',
@@ -150,10 +153,19 @@ describe('chat pipeline intelligence regressions', () => {
               writingDesk: null,
               tools: { ...toolPending },
             })),
-            getPendingAction: jest.fn().mockResolvedValue(null),
+          },
+        },
+        {
+          provide: UserPreferencesService,
+          useValue: {
             getTimeZone: jest.fn().mockResolvedValue('America/Chicago'),
-            getLocation: jest.fn().mockResolvedValue(null),
             setLocation: jest.fn(),
+          },
+        },
+        {
+          provide: PendingStateService,
+          useValue: {
+            clearWritingDeskPending: jest.fn(),
             clearPendingAction: jest.fn(),
             setPendingAction: jest.fn(),
           },
@@ -324,9 +336,9 @@ describe('chat pipeline intelligence regressions', () => {
 
   it('resumes a location search without repeating streamed text', async () => {
     classify.mockResolvedValue(envelope('general_chat'));
-    const prefs = module.get(UserPreferencesService);
-    jest.mocked(prefs.getChatBootstrap).mockResolvedValueOnce({
-      ...(await prefs.getChatBootstrap('u')),
+    const documents = module.get(PendingDocumentStore);
+    jest.mocked(documents.getChatBootstrap).mockResolvedValueOnce({
+      ...(await documents.getChatBootstrap('u')),
       webSearch: { type: 'web_search_missing_location', message: 'Weather?' },
     });
     handleWebSearchIntent.mockImplementation(
@@ -348,7 +360,10 @@ describe('chat pipeline intelligence regressions', () => {
       undefined,
       chunk,
     );
-    expect(prefs.setLocation).toHaveBeenCalledWith('u', 'London');
+    expect(module.get(UserPreferencesService).setLocation).toHaveBeenCalledWith(
+      'u',
+      'London',
+    );
     expect(chunk).toHaveBeenCalledTimes(1);
     expect(result.reply).toBe('Sunny');
     expect(
@@ -359,9 +374,9 @@ describe('chat pipeline intelligence regressions', () => {
 
   it('resumes a writing desk draft and returns its receipt', async () => {
     classify.mockResolvedValue(envelope('general_chat'));
-    const prefs = module.get(UserPreferencesService);
-    jest.mocked(prefs.getChatBootstrap).mockResolvedValueOnce({
-      ...(await prefs.getChatBootstrap('u')),
+    const documents = module.get(PendingDocumentStore);
+    jest.mocked(documents.getChatBootstrap).mockResolvedValueOnce({
+      ...(await documents.getChatBootstrap('u')),
       writingDesk: {
         type: 'writing_desk_awaiting_body',
         title: 'Notes',
@@ -562,7 +577,7 @@ describe('email draft without @ gate', () => {
           },
         },
         {
-          provide: UserPreferencesService,
+          provide: EmailStateService,
           useValue: {
             getLastEmailDraft: jest.fn().mockResolvedValue(null),
             setLastEmailDraft: jest.fn(),
@@ -659,7 +674,7 @@ describe('same-conversation email contact reuse', () => {
           },
         },
         {
-          provide: UserPreferencesService,
+          provide: EmailStateService,
           useValue: {
             getLastEmailDraft: jest.fn().mockResolvedValue(null),
             setLastEmailDraft: jest.fn(),

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { UserPreferencesService } from '../../../preferences/user-preferences.service';
 import { getSlotTimeZone } from '../tool-orchestrator.intent-slots';
 import type { IntentEnvelope } from '../../intent/intent.types';
 

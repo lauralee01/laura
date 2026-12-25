@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { CalendarService } from '../../../integrations/calendar/calendar.service';
+import { PendingStateService } from '../../pending-state.service';
 import { PendingRequestService } from '../../pending-request.service';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { UserPreferencesService } from '../../../preferences/user-preferences.service';
 import { CalendarListHandler } from './calendar-list.handler';
 import { CalendarCreateHandler } from './calendar-create.handler';
 import { CalendarMutationHandler } from './calendar-mutation.handler';
@@ -43,6 +44,11 @@ describe('calendar missing-timezone pending', () => {
               tone: 'warm',
               defaultMeetingMinutes: 60,
             })),
+          },
+        },
+        {
+          provide: PendingStateService,
+          useValue: {
             getToolPendingMap: jest.fn(async () => ({ ...toolMap })),
             updateToolPendingMap: jest.fn(
               async (_sid: string, mutate: (tools: ToolPendingMap) => void) => {

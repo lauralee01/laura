@@ -3,7 +3,7 @@ import { CalendarService } from '../../../integrations/calendar/calendar.service
 import { LlmService } from '../../../llm/llm.service';
 import { toolOk, type ToolReplyInput } from '../../action-receipt.types';
 import { PendingRequestService } from '../../pending-request.service';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { UserPreferencesService } from '../../../preferences/user-preferences.service';
 import {
   CALENDAR_TIMEZONE_PROMPT,
   CalendarTimezoneService,
@@ -13,7 +13,7 @@ import { getSlotString } from '../tool-orchestrator.intent-slots';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import type { PendingCalendarCreatePayload } from '../tool-orchestrator.types';
 import type { IntentEnvelope } from '../../intent/intent.types';
-import { DEFAULT_MEETING_MINUTES } from '../../user-prefs.types';
+import { DEFAULT_MEETING_MINUTES } from '../../../preferences/user-prefs.types';
 
 function slotHintsFromEnvelope(envelope?: IntentEnvelope) {
   return {

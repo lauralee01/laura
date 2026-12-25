@@ -6,11 +6,10 @@ import { GoogleOAuthService } from '../integrations/google/google-oauth.service'
 import { AuthService } from '../auth/auth.service';
 import { ChatHistoryService } from './chat-history.service';
 import { PendingRequestService } from './pending-request.service';
-import { UserPreferencesService } from './user-preferences.service';
+import { PendingDocumentStore } from './pending-document.store';
 import { buildPendingHintFromSnapshot, IntentRouterService } from './intent';
 import { envelopeNeedsMemory } from './memory-policy';
 import type { ToolPendingMap } from './user-pending.types';
-import { DEFAULT_MEETING_MINUTES, DEFAULT_USER_TONE } from './user-prefs.types';
 import { inferWritingDeskEnvelopeFromMessage } from './writing-desk-intent-fallback';
 
 @Injectable()
@@ -19,7 +18,7 @@ export class ChatContextService {
     private readonly memoryService: MemoryService,
     private readonly chatHistoryService: ChatHistoryService,
     private readonly pendingRequestService: PendingRequestService,
-    private readonly userPreferences: UserPreferencesService,
+    private readonly documents: PendingDocumentStore,
     private readonly intentRouter: IntentRouterService,
     private readonly googleOAuthService: GoogleOAuthService,
     private readonly auth: AuthService,
@@ -38,17 +37,7 @@ export class ChatContextService {
      */
     const bootstrapStart = performance.now();
     const [preferences, account] = await Promise.all([
-      userId
-        ? this.userPreferences.getChatBootstrap(userId)
-        : Promise.resolve({
-            timeZone: null as string | null,
-            location: null as string | null,
-            tone: DEFAULT_USER_TONE,
-            defaultMeetingMinutes: DEFAULT_MEETING_MINUTES,
-            webSearch: null,
-            writingDesk: null,
-            tools: {} as ToolPendingMap,
-          }),
+      this.documents.getChatBootstrap(userId),
       // Lets Laura say who she is talking to. A failed lookup should not block the chat.
       userId
         ? this.auth.getUser(userId).catch(() => null)
@@ -59,7 +48,7 @@ export class ChatContextService {
     const writingDeskPending = preferences.writingDesk ?? null;
     const userTz = preferences.timeZone;
     const storedLocation = preferences.location;
-    const userTone = preferences.tone ?? DEFAULT_USER_TONE;
+    const userTone = preferences.tone;
     const toolPending = userId
       ? await this.pendingRequestService.activateToolsSnapshot(
           userId,

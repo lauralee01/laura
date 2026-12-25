@@ -6,7 +6,7 @@ import {
   type ToolReplyInput,
 } from '../../action-receipt.types';
 import type { PendingRequestService } from '../../pending-request.service';
-import type { UserPreferencesService } from '../../user-preferences.service';
+import type { EmailStateService } from '../../email-state.service';
 import type { PendingEmailSendPayload } from '../tool-orchestrator.types';
 import { formatToolFailureMessage } from '../tool-orchestrator.utils';
 import type { CreateGmailDraftArgs } from './email-draft.types';
@@ -14,7 +14,7 @@ import type { CreateGmailDraftArgs } from './email-draft.types';
 export type EmailDraftCreateDeps = {
   emailService: EmailService;
   pendingRequestService: PendingRequestService;
-  userPreferences: UserPreferencesService;
+  emailState: EmailStateService;
 };
 
 export async function publishDraft(
@@ -49,7 +49,7 @@ export async function createGmailDraft(
 ): Promise<ToolReplyInput> {
   try {
     if (args.recipientName && args.recipients[0]) {
-      await deps.userPreferences.upsertEmailContact(
+      await deps.emailState.upsertEmailContact(
         userId,
         conversationId,
         args.recipientName,

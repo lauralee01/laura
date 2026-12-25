@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ToolReplyInput } from '../../action-receipt.types';
 import type { IntentEnvelope } from '../../intent/intent.types';
 import { PendingRequestService } from '../../pending-request.service';
-import { UserPreferencesService } from '../../user-preferences.service';
+import { UserPreferencesService } from '../../../preferences/user-preferences.service';
 import { getSlotTimeZone } from '../tool-orchestrator.intent-slots';
 import type {
   PendingCalendarCreatePayload,

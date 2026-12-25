@@ -12,7 +12,7 @@ import { formatCurrentDateTime, resolveUserTimeZone } from './datetime-context';
 import type { IntentEnvelope } from './intent/intent.types';
 import { hasCalendarPending } from './pending-policy';
 import { PendingRequestService } from './pending-request.service';
-import { UserPreferencesService } from './user-preferences.service';
+import { PendingStateService } from './pending-state.service';
 import type { ToolPendingMap } from './user-pending.types';
 import { ToolOrchestratorService } from './tool-orchestrator';
 
@@ -56,7 +56,7 @@ export class ToolRoutingService {
   constructor(
     private readonly toolOrchestrator: ToolOrchestratorService,
     private readonly pendingRequestService: PendingRequestService,
-    private readonly userPreferences: UserPreferencesService,
+    private readonly pendingState: PendingStateService,
     private readonly googleOAuthService: GoogleOAuthService,
   ) {}
 
@@ -223,7 +223,7 @@ export class ToolRoutingService {
               { location: storedLocation, timeZone: userTz },
             );
           if (searchResult.kind === 'needs_location') {
-            await this.userPreferences.setPendingAction(userId, {
+            await this.pendingState.setPendingAction(userId, {
               type: 'web_search_missing_location',
               message,
               envelope,

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MemoryService } from '../memory/memory.service';
 import { searchOpenLoopMemories } from './open-loop-memories';
-import { UserPreferencesService } from './user-preferences.service';
+import { PendingStateService } from './pending-state.service';
 
 /** Cosine distance above this is too weak for a nudge. */
 const MAX_DISTANCE = 0.45;
@@ -25,7 +25,7 @@ export class AccountabilityNudgeService {
 
   constructor(
     private readonly memoryService: MemoryService,
-    private readonly userPreferences: UserPreferencesService,
+    private readonly pendingState: PendingStateService,
   ) {}
 
   /**
@@ -40,7 +40,7 @@ export class AccountabilityNudgeService {
       return null;
     }
 
-    const prior = await this.userPreferences.getAccountabilityNudge(uid);
+    const prior = await this.pendingState.getAccountabilityNudge(uid);
     if (prior && Date.now() - prior.shownAt < COOLDOWN_MS) {
       return null;
     }
@@ -54,7 +54,7 @@ export class AccountabilityNudgeService {
     const suggestion = buildSuggestion(candidate.id, candidate.content);
 
     try {
-      await this.userPreferences.setAccountabilityNudge(uid, {
+      await this.pendingState.setAccountabilityNudge(uid, {
         memoryId: suggestion.memoryId,
         shownAt: Date.now(),
       });

@@ -1,9 +1,10 @@
+import { PendingStateService } from './pending-state.service';
 import { turnSignal } from '../common/chat-turn';
 import { Injectable } from '@nestjs/common';
 import type { ChatContext } from './chat-context.service';
 import type { IntentEnvelope } from './intent';
 import { ToolOrchestratorService } from './tool-orchestrator';
-import { UserPreferencesService } from './user-preferences.service';
+import { UserPreferencesService } from '../preferences/user-preferences.service';
 import { coerceToolReply } from './action-receipt.types';
 import type { ToolRoutingResult } from './tool-routing.service';
 import {
@@ -17,6 +18,7 @@ import {
 export class ChatPendingService {
   constructor(
     private readonly toolOrchestrator: ToolOrchestratorService,
+    private readonly pendingState: PendingStateService,
     private readonly userPreferences: UserPreferencesService,
   ) {}
 
@@ -44,7 +46,7 @@ export class ChatPendingService {
       const location = message.trim();
 
       await this.userPreferences.setLocation(userId, location);
-      await this.userPreferences.clearPendingAction(userId);
+      await this.pendingState.clearPendingAction(userId);
 
       const priorEnvelope = pendingAction.envelope ?? {};
       const resumedEnvelope = {
@@ -73,7 +75,7 @@ export class ChatPendingService {
           : searchResult.text;
 
       if (searchResult.kind === 'needs_location') {
-        await this.userPreferences.setPendingAction(userId, {
+        await this.pendingState.setPendingAction(userId, {
           type: 'web_search_missing_location',
           message: pendingAction.message,
           envelope: resumedEnvelope,
@@ -91,7 +93,7 @@ export class ChatPendingService {
       pendingAction?.type === 'web_search_missing_location' &&
       shouldClearWebSearchLocationPending(envelope?.intent)
     ) {
-      await this.userPreferences.clearPendingAction(userId);
+      await this.pendingState.clearPendingAction(userId);
     }
 
     /*
@@ -140,7 +142,7 @@ export class ChatPendingService {
       writingDeskPending?.type === 'writing_desk_awaiting_body' &&
       shouldClearWritingDeskBodyPending(envelope?.intent)
     ) {
-      await this.userPreferences.clearWritingDeskPending(userId);
+      await this.pendingState.clearWritingDeskPending(userId);
     }
 
     return null;

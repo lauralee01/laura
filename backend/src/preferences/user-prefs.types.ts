@@ -44,3 +44,21 @@ export function normalizeMeetingMinutes(value: unknown): number | null {
   }
   return rounded;
 }
+
+export type PreferenceRow = {
+  timezone: string | null;
+  location: string | null;
+  tone: string | null;
+  default_meeting_minutes: number | null;
+};
+
+export function preferencesFromRow(row?: PreferenceRow): UserPrefs {
+  return {
+    timeZone: row?.timezone ?? null,
+    location: row?.location ?? null,
+    tone: isUserTone(row?.tone) ? row.tone : DEFAULT_USER_TONE,
+    defaultMeetingMinutes:
+      normalizeMeetingMinutes(row?.default_meeting_minutes) ??
+      DEFAULT_MEETING_MINUTES,
+  };
+}

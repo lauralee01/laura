@@ -1,6 +1,9 @@
 import type { IntentId } from './intent/intent.types';
 import { buildGroundedDateTimeContext } from './datetime-context';
-import { DEFAULT_USER_TONE, type UserTone } from './user-prefs.types';
+import {
+  DEFAULT_USER_TONE,
+  type UserTone,
+} from '../preferences/user-prefs.types';
 
 function toneStyleInstruction(tone: UserTone): string {
   switch (tone) {

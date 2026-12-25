@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { UserPreferencesService } from './user-preferences.service';
+import { PendingStateService } from './pending-state.service';
 import type {
   PendingActionType,
   PendingRequest,
@@ -19,7 +19,7 @@ export type {
  */
 @Injectable()
 export class PendingRequestService {
-  constructor(private readonly userPreferences: UserPreferencesService) {}
+  constructor(private readonly pendingState: PendingStateService) {}
 
   async setPending<TPayload>(
     userId: string,
@@ -43,7 +43,7 @@ export class PendingRequestService {
       expiresAt: now + ttlMs,
     };
 
-    await this.userPreferences.updateToolPendingMap(uid, (tools) => {
+    await this.pendingState.updateToolPendingMap(uid, (tools) => {
       this.removeExpired(tools, now);
       tools[next.actionType] = next;
     });
@@ -105,14 +105,14 @@ export class PendingRequestService {
     const uid = userId.trim();
     if (!uid) return;
 
-    await this.userPreferences.updateToolPendingMap(uid, (tools) => {
+    await this.pendingState.updateToolPendingMap(uid, (tools) => {
       this.removeExpired(tools, Date.now());
       for (const actionType of actionTypes) delete tools[actionType];
     });
   }
 
   private async loadActiveTools(userId: string): Promise<ToolPendingMap> {
-    const tools = await this.userPreferences.getToolPendingMap(userId);
+    const tools = await this.pendingState.getToolPendingMap(userId);
     return this.pruneExpiredTools(userId, tools);
   }
 
@@ -123,7 +123,7 @@ export class PendingRequestService {
     const now = Date.now();
     if (this.removeExpired(tools, now)) {
       // The snapshot may predate a renewal. Only prune still-expired entries.
-      await this.userPreferences.updateToolPendingMap(userId, (current) => {
+      await this.pendingState.updateToolPendingMap(userId, (current) => {
         this.removeExpired(current, now);
       });
     }

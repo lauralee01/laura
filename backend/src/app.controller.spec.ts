@@ -1,7 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { UserPreferencesService } from './chat/user-preferences.service';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -9,21 +8,7 @@ describe('AppController', () => {
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [
-        AppService,
-        {
-          provide: UserPreferencesService,
-          useValue: {
-            patchUserPrefs: jest.fn(),
-            getUserPrefs: jest.fn(async () => ({
-              timeZone: null,
-              location: null,
-              tone: 'warm',
-              defaultMeetingMinutes: 60,
-            })),
-          },
-        },
-      ],
+      providers: [AppService],
     }).compile();
 
     appController = app.get<AppController>(AppController);
