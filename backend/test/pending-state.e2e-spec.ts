@@ -15,6 +15,7 @@ const databaseSuite = connectionString ? describe : describe.skip;
 databaseSuite('PostgreSQL pending state', () => {
   const schema = 'pending_' + randomUUID().replaceAll('-', '');
   const db = new Pool({ connectionString });
+  let scopedPool: Pool;
   let history: ChatHistoryService;
   let prefs: UserPreferencesService;
   let requests: PendingRequestService;
@@ -34,21 +35,14 @@ databaseSuite('PostgreSQL pending state', () => {
     )`);
     const url = new URL(connectionString!);
     url.searchParams.set('options', '-c search_path=' + schema);
-    const previous = process.env.DATABASE_URL;
-    try {
-      process.env.DATABASE_URL = url.href;
-      history = new ChatHistoryService();
-      prefs = new UserPreferencesService();
-      requests = new PendingRequestService(prefs);
-    } finally {
-      if (previous === undefined) delete process.env.DATABASE_URL;
-      else process.env.DATABASE_URL = previous;
-    }
+    scopedPool = new Pool({ connectionString: url.href });
+    history = new ChatHistoryService(scopedPool);
+    prefs = new UserPreferencesService(scopedPool);
+    requests = new PendingRequestService(prefs);
   });
 
   afterAll(async () => {
-    await history?.onModuleDestroy();
-    await prefs?.onModuleDestroy();
+    await scopedPool?.end();
     await db.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
     await db.end();
   });

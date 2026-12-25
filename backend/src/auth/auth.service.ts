@@ -1,17 +1,15 @@
 import {
   BadRequestException,
   ConflictException,
-  Inject,
   Injectable,
 } from '@nestjs/common';
 import { randomBytes } from 'crypto';
-import type { Pool } from 'pg';
+import { Pool } from 'pg';
 import {
   AuthSessionService,
   type CreatedSession,
 } from './auth-session.service';
 import type { AuthUser } from './auth.types';
-import { PG_POOL } from './auth.tokens';
 import {
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
@@ -41,7 +39,7 @@ export class AuthService {
   private dummyHash: Promise<string> | null = null;
 
   constructor(
-    @Inject(PG_POOL) private readonly pool: Pool,
+    private readonly pool: Pool,
     private readonly passwords: PasswordService,
     private readonly sessions: AuthSessionService,
   ) {}

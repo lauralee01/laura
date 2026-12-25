@@ -1,9 +1,6 @@
+import { withTransaction } from '../database/transaction';
 import { chatTurn } from '../common/chat-turn';
-import {
-  BadRequestException,
-  Injectable,
-  OnModuleDestroy,
-} from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { threadView, storeThread } from './email-thread';
 import { Pool } from 'pg';
 import { IANAZone } from 'luxon';
@@ -41,17 +38,8 @@ export type ChatBootstrap = {
 };
 
 @Injectable()
-export class UserPreferencesService implements OnModuleDestroy {
-  private readonly pool: Pool;
-
-  constructor() {
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is missing. Set it in backend/.env');
-    }
-
-    this.pool = new Pool({ connectionString: databaseUrl });
-  }
+export class UserPreferencesService {
+  constructor(private readonly pool: Pool) {}
 
   /**
    * Single SELECT for chat replyTo bootstrap (tz + location + pending JSON).
@@ -157,9 +145,7 @@ export class UserPreferencesService implements OnModuleDestroy {
     const uid = userId.trim();
     if (!uid) return;
 
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return withTransaction(this.pool, async (client) => {
       // A first-time user has no row for SELECT FOR UPDATE to lock.
       await client.query(
         `INSERT INTO user_preferences (user_id, updated_at)
@@ -180,13 +166,7 @@ export class UserPreferencesService implements OnModuleDestroy {
          WHERE user_id = $1`,
         [uid, this.serializePendingDocument(doc)],
       );
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+    });
   }
 
   private serializePendingDocument(doc: UserPendingDocument): string | null {
@@ -208,10 +188,6 @@ export class UserPreferencesService implements OnModuleDestroy {
         : null;
 
     return value ? JSON.stringify(value) : null;
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end().catch(() => undefined);
   }
 
   async getTimeZone(userId: string): Promise<string | null> {

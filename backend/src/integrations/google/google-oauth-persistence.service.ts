@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { Pool } from 'pg';
 import type {
@@ -8,24 +8,11 @@ import type {
 
 /**
  * PostgreSQL access for OAuth CSRF state rows and stored Google tokens.
- * Owns the connection pool so lifecycle (end on shutdown) stays in one place.
  */
 @Injectable()
-export class GoogleOAuthPersistenceService implements OnModuleDestroy {
+export class GoogleOAuthPersistenceService {
   private readonly logger = new Logger(GoogleOAuthPersistenceService.name);
-  private readonly pool: Pool;
-
-  constructor() {
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is missing. Set it in backend/.env');
-    }
-    this.pool = new Pool({ connectionString: databaseUrl });
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end().catch(() => undefined);
-  }
+  constructor(private readonly pool: Pool) {}
 
   /**
    * Returns stored Google tokens for a user, or null if never connected.

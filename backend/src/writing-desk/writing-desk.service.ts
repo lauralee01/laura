@@ -1,5 +1,6 @@
+import { withTransaction } from '../database/transaction';
 import { turnSignal } from '../common/chat-turn';
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import {
   MAX_WRITING_DRAFT_VERSIONS,
@@ -19,20 +20,8 @@ type DraftRow = {
 };
 
 @Injectable()
-export class WritingDeskService implements OnModuleDestroy {
-  private readonly pool: Pool;
-
-  constructor() {
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is missing. Set it in backend/.env');
-    }
-    this.pool = new Pool({ connectionString: databaseUrl });
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end().catch(() => undefined);
-  }
+export class WritingDeskService {
+  constructor(private readonly pool: Pool) {}
 
   async listDrafts(userId: string): Promise<WritingDraftSummary[]> {
     const uid = userId.trim();
@@ -123,16 +112,13 @@ export class WritingDeskService implements OnModuleDestroy {
     if (!uid || !Number.isFinite(id) || id <= 0) return null;
 
     // Read the latest committed fields and versions under the same lock as the write.
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
+    return withTransaction(this.pool, async (client) => {
       const locked = await client.query<DraftRow>(
         `SELECT id, title, body, tone, versions, created_at, updated_at
          FROM writing_drafts WHERE id = $1 AND user_id = $2 FOR UPDATE`,
         [id, uid],
       );
       if (!locked.rows[0]) {
-        await client.query('ROLLBACK');
         return null;
       }
       const existing = mapDraft(locked.rows[0]);
@@ -176,15 +162,8 @@ export class WritingDeskService implements OnModuleDestroy {
         [id, uid, nextTitle, nextBody, nextTone, JSON.stringify(versions)],
       );
 
-      const updated = mapDraft(res.rows[0]);
-      await client.query('COMMIT');
-      return updated;
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
+      return mapDraft(res.rows[0]);
+    });
   }
 
   async deleteDraft(userId: string, id: number): Promise<boolean> {

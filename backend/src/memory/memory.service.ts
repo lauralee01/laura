@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Pool } from 'pg';
 import { EmbeddingsService } from '../embeddings/embeddings.service';
 
@@ -41,21 +41,11 @@ export type WriteMemoryIfNovelResult =
   | { status: 'empty' };
 
 @Injectable()
-export class MemoryService implements OnModuleDestroy {
-  private readonly pool: Pool;
-
-  constructor(private readonly embeddingsService: EmbeddingsService) {
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is missing. Set it in backend/.env');
-    }
-
-    this.pool = new Pool({ connectionString: databaseUrl });
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end().catch(() => undefined);
-  }
+export class MemoryService {
+  constructor(
+    private readonly pool: Pool,
+    private readonly embeddingsService: EmbeddingsService,
+  ) {}
 
   async writeMemory(input: MemoryWriteInput): Promise<number> {
     const content = input.content.trim();

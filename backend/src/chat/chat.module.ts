@@ -1,3 +1,4 @@
+import { DatabaseModule } from '../database/database.module';
 import { ChatContextService } from './chat-context.service';
 import { ChatPendingService } from './chat-pending.service';
 import { Module } from '@nestjs/common';
@@ -38,6 +39,7 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
 
 @Module({
   imports: [
+    DatabaseModule,
     LlmModule,
     MemoryModule,
     WritingDeskModule,
@@ -47,6 +49,7 @@ import { AccountabilityNudgeService } from './accountability-nudge.service';
     GoogleOAuthModule,
     AuthModule,
   ],
+  exports: [UserPreferencesService],
   controllers: [ChatController],
   providers: [
     ChatService,

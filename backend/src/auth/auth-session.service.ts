@@ -1,7 +1,6 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'crypto';
-import type { Pool } from 'pg';
-import { PG_POOL } from './auth.tokens';
+import { Pool } from 'pg';
 
 const DEFAULT_SESSION_DAYS = 30;
 const MAX_USER_AGENT_LENGTH = 255;
@@ -23,7 +22,7 @@ export function hashSessionToken(token: string): string {
 export class AuthSessionService {
   private readonly sessionDays: number;
 
-  constructor(@Inject(PG_POOL) private readonly pool: Pool) {
+  constructor(private readonly pool: Pool) {
     const raw = Number(process.env.AUTH_SESSION_DAYS);
     this.sessionDays =
       Number.isInteger(raw) && raw > 0 ? raw : DEFAULT_SESSION_DAYS;

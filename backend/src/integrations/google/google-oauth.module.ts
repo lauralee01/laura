@@ -1,3 +1,4 @@
+import { DatabaseModule } from '../../database/database.module';
 import { Module } from '@nestjs/common';
 import { GoogleOAuthController } from './google-oauth.controller';
 import { GoogleOAuthConfigService } from './google-oauth-config.service';
@@ -7,6 +8,7 @@ import { GoogleOAuthPersistenceService } from './google-oauth-persistence.servic
 import { GoogleOAuthService } from './google-oauth.service';
 
 @Module({
+  imports: [DatabaseModule],
   controllers: [GoogleOAuthController],
   providers: [
     GoogleOAuthPersistenceService,

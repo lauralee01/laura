@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Pool } from 'pg';
 import { LlmChatTurn } from '../llm/llm.service';
@@ -21,20 +21,8 @@ export type ConversationSummary = {
 };
 
 @Injectable()
-export class ChatHistoryService implements OnModuleDestroy {
-  private readonly pool: Pool;
-
-  constructor() {
-    const databaseUrl = process.env.DATABASE_URL;
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL is missing. Set it in backend/.env');
-    }
-    this.pool = new Pool({ connectionString: databaseUrl });
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.pool.end().catch(() => undefined);
-  }
+export class ChatHistoryService {
+  constructor(private readonly pool: Pool) {}
 
   async getLatestConversation(
     userId: string,
