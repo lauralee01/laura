@@ -2,13 +2,11 @@
 
 import { Outfit } from 'next/font/google';
 
-
 const wordmark = Outfit({
   subsets: ['latin'],
   weight: ['500', '600', '700'],
   display: 'swap',
 });
-
 
 const sizeMap = {
   sm: 'text-base',
