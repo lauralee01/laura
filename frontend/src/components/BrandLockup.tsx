@@ -2,6 +2,10 @@
 
 import { Outfit } from 'next/font/google';
 
+/**
+ * @see https://fonts.google.com/specimen/Outfit
+ */
+
 const wordmark = Outfit({
   subsets: ['latin'],
   weight: ['500', '600', '700'],
