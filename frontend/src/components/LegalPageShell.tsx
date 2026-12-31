@@ -33,6 +33,7 @@ export function LegalPageShell({ title, updated, children }: Props) {
   );
 }
 
+
 export function LegalSection({
   title,
   children,
