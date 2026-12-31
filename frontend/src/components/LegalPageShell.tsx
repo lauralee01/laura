@@ -8,6 +8,13 @@ type Props = {
   children: ReactNode;
 };
 
+/**
+ * A shell for legal pages.
+ * @param title - The title of the page.
+ * @param updated - The date the page was last updated.
+ * @param children - The content of the page.
+ */
+
 export function LegalPageShell({ title, updated, children }: Props) {
   return (
     <main className="mx-auto min-h-[100dvh] max-w-3xl px-6 py-12 text-ink md:py-16">
